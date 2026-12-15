@@ -80,7 +80,7 @@ Visual fusion seeks to recover a coherent physical scene from complementary sens
 <br />
 
 <img src="project-page/assets/figures/fig_app_extended_qualitative.png" alt="Figure 6: Extended Qualitative Comparisons" width="100%" />
-<p><sub><strong>Figure 6.</strong> Visible noise, thermal noise, low thermal contrast, MEFB (<code>Arno</code>), MFFW, and Harvard CT-MRI &amp; SPECT-MRI brain fusion.</sub></p>
+<p><sub><strong>Figure 6.</strong> Visible noise, thermal noise, atmospheric sandstorm, MEFB (<code>Arno</code>), MFFW, and Harvard CT-MRI &amp; SPECT-MRI brain fusion.</sub></p>
 
 <img src="project-page/assets/figures/fig_app_multidataset_weather.png" alt="Figure 7: Multi-Dataset Adverse Weather and Smoke" width="100%" />
 <p><sub><strong>Figure 7.</strong> Multi-dataset adverse-weather, tactical-smoke, and motion-blur comparisons across TNO, MSRS, AWMM-100K, and HDO.</sub></p>
