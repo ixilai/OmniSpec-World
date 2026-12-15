@@ -37,53 +37,507 @@ const ARCH_STAGES = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Interactive 5-Stage Symmetric Architecture Explorer
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isFinePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  // ========================================================================
+  // 1. INTERACTIVE 5-STAGE SYMMETRIC ARCHITECTURE EXPLORER (Hover & Click)
+  // ========================================================================
   const archCard = document.getElementById("arch-detail-card");
   const archTitle = document.getElementById("arch-detail-title");
   const archBody = document.getElementById("arch-detail-body");
   const archEq = document.getElementById("arch-detail-eq");
   const archProof = document.getElementById("arch-detail-proof");
+  let currentArchKey = "core";
 
-  function renderArchStage(key) {
+  function renderArchStage(key, animate = true) {
     const item = ARCH_STAGES[key];
     if (!item || !archCard) return;
+    currentArchKey = key;
+    document.querySelectorAll(".arch-step-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.arch === key);
+    });
     archCard.classList.remove("purple", "crimson");
     if (item.tone !== "blue") archCard.classList.add(item.tone);
     archTitle.textContent = item.title;
     archBody.textContent = item.body;
     archEq.textContent = item.eq;
     archProof.textContent = item.proof;
+    if (animate && !prefersReduced) {
+      archCard.classList.remove("swapping");
+      void archCard.offsetWidth;
+      archCard.classList.add("swapping");
+    }
   }
 
   document.querySelectorAll(".arch-step-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".arch-step-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderArchStage(btn.dataset.arch);
+    btn.addEventListener("click", () => renderArchStage(btn.dataset.arch, true));
+    btn.addEventListener("mouseenter", () => {
+      if (btn.dataset.arch && btn.dataset.arch !== currentArchKey) {
+        renderArchStage(btn.dataset.arch, true);
+      }
     });
   });
-  renderArchStage("core");
+  renderArchStage("core", false);
 
-  // 2. Click-to-Zoom High-Resolution Figure Lightbox
+  // ========================================================================
+  // 2. LIVE CN-BDF RELIABILITY PHASE & OUTAGE PLAYGROUND
+  // ========================================================================
+  const slider = document.getElementById("cnbdf-slider");
+  const outageChk = document.getElementById("cnbdf-outage-chk");
+  const deltaVal = document.getElementById("cnbdf-delta-val");
+  const phiVal = document.getElementById("cnbdf-phi-val");
+  const kVal = document.getElementById("cnbdf-k-val");
+  const routeVal = document.getElementById("cnbdf-route-val");
+  const modeBadge = document.getElementById("cnbdf-mode-badge");
+  const meterFill = document.getElementById("cnbdf-meter-fill");
+  const liveDot = document.getElementById("cnbdf-dot");
+  const presetChips = Array.from(document.querySelectorAll(".preset-chip"));
+
+  const V_PRIOR = 0.80;
+  const K0_FLOOR = 0.05;
+
+  function updateCNBDF(syncArch = false) {
+    if (!slider) return;
+    const delta = parseFloat(slider.value);
+    const isOutage = outageChk && outageChk.checked;
+    const avail = isOutage ? 0 : 1;
+    const excess = Math.max(2 * delta - V_PRIOR, 0);
+    const phi = excess / (1 + excess);
+    const k = 1 - avail * (1 - K0_FLOOR) * (1 - phi);
+
+    if (deltaVal) deltaVal.textContent = delta.toFixed(2);
+    if (phiVal) phiVal.textContent = isOutage ? "1.000*" : phi.toFixed(3);
+    if (kVal) kVal.textContent = k.toFixed(3);
+
+    modeBadge.classList.remove("active-restore", "outage-mode");
+    if (isOutage) {
+      modeBadge.textContent = "Blind Outage Imagination (a = 0, W = 6 Rollout)";
+      modeBadge.classList.add("outage-mode");
+      if (routeVal) routeVal.textContent = "W=6 Imagine";
+      if (meterFill) {
+        meterFill.style.width = "100%";
+        meterFill.style.background = "linear-gradient(90deg, #6b589b, #9333ea)";
+      }
+      if (liveDot) {
+        liveDot.style.background = "#6b589b";
+        liveDot.style.boxShadow = "0 0 0 5px rgba(107, 88, 155, 0.24)";
+      }
+      if (syncArch) renderArchStage("core", true);
+    } else if (phi <= 1e-6) {
+      modeBadge.textContent = "Zero-Phase Clean Bypass (ρ = 0, SHA-256 Exact)";
+      if (routeVal) routeVal.textContent = "Bit-Exact";
+      if (meterFill) {
+        meterFill.style.width = `${Math.max(4, (delta / 3.0) * 100)}%`;
+        meterFill.style.background = "linear-gradient(90deg, #2e6196, #38bdf8)";
+      }
+      if (liveDot) {
+        liveDot.style.background = "#2e6196";
+        liveDot.style.boxShadow = "0 0 0 5px rgba(46, 97, 150, 0.20)";
+      }
+      if (syncArch) renderArchStage("m1", true);
+    } else {
+      modeBadge.textContent = `Active Zero-Phase Cascade (ρ = 1, A1 Local → A2 Global)`;
+      modeBadge.classList.add("active-restore");
+      if (routeVal) routeVal.textContent = "A1 → A2";
+      if (meterFill) {
+        meterFill.style.width = `${Math.max(18, k * 100)}%`;
+        meterFill.style.background = "linear-gradient(90deg, #2e6196, #f59e0b 48%, #b34b54 100%)";
+      }
+      if (liveDot) {
+        liveDot.style.background = "#b34b54";
+        liveDot.style.boxShadow = "0 0 0 5px rgba(179, 75, 84, 0.22)";
+      }
+      if (syncArch) renderArchStage("m3", true);
+    }
+  }
+
+  if (slider) {
+    slider.addEventListener("input", () => {
+      presetChips.forEach((c) => c.classList.remove("active"));
+      updateCNBDF(false);
+    });
+  }
+  if (outageChk) {
+    outageChk.addEventListener("change", () => {
+      presetChips.forEach((c) => c.classList.remove("active"));
+      updateCNBDF(true);
+    });
+  }
+  presetChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      presetChips.forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      if (slider) slider.value = chip.dataset.delta || "0.18";
+      if (outageChk) outageChk.checked = chip.dataset.avail === "0";
+      updateCNBDF(true);
+    });
+  });
+  updateCNBDF(false);
+
+  // ========================================================================
+  // 3. INTERACTIVE MULTISPECTRAL CONSTELLATION CANVAS + PARALLAX ORBIT
+  // ========================================================================
+  const heroEl = document.getElementById("top");
+  const canvas = document.getElementById("hero-constellation");
+  const orbitBg = document.getElementById("hero-orbit-bg");
+
+  if (canvas && heroEl && !prefersReduced) {
+    const ctx = canvas.getContext("2d");
+    const COLORS = [
+      { r: 46, g: 97, b: 150 },   // Cobalt VIS
+      { r: 107, g: 88, b: 155 },  // Violet World State
+      { r: 179, g: 75, b: 84 }    // Crimson Thermal IR
+    ];
+    let cw = 0;
+    let ch = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const particles = [];
+    const ripples = [];
+    const pointer = { x: -9999, y: -9999, active: false };
+    let rafId = null;
+
+    function resizeCanvas() {
+      const rect = heroEl.getBoundingClientRect();
+      cw = rect.width;
+      ch = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (particles.length === 0) {
+        const count = Math.min(54, Math.max(26, Math.floor(cw / 26)));
+        for (let i = 0; i < count; i++) {
+          const col = COLORS[i % COLORS.length];
+          particles.push({
+            x: Math.random() * cw,
+            y: Math.random() * Math.min(ch * 0.56, 460),
+            vx: (Math.random() - 0.5) * 0.36,
+            vy: (Math.random() - 0.5) * 0.28,
+            radius: 1.6 + Math.random() * 2.0,
+            col
+          });
+        }
+      }
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    heroEl.addEventListener("mousemove", (e) => {
+      const rect = heroEl.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+      if (orbitBg) {
+        const nx = (pointer.x / Math.max(1, rect.width) - 0.5) * 22;
+        const ny = (pointer.y / Math.max(1, rect.height) - 0.5) * 14;
+        orbitBg.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+      }
+    });
+
+    heroEl.addEventListener("mouseleave", () => {
+      pointer.active = false;
+      if (orbitBg) orbitBg.style.transform = "translate3d(0, 0, 0)";
+    });
+
+    heroEl.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, .hero-plinth")) return;
+      const rect = heroEl.getBoundingClientRect();
+      ripples.push({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        r: 8,
+        maxR: 260,
+        alpha: 0.48
+      });
+    });
+
+    function animateConstellation() {
+      ctx.clearRect(0, 0, cw, ch);
+      const maxY = Math.min(ch * 0.62, 520);
+
+      // Draw expanding click pulse waves
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 5.2;
+        rp.alpha *= 0.955;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(46, 97, 150, ${rp.alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Gently push particles on wave front
+        for (const p of particles) {
+          const dx = p.x - rp.x;
+          const dy = p.y - rp.y;
+          const d = Math.hypot(dx, dy);
+          if (Math.abs(d - rp.r) < 24 && d > 1) {
+            p.vx += (dx / d) * 0.22;
+            p.vy += (dy / d) * 0.22;
+          }
+        }
+        if (rp.r > rp.maxR || rp.alpha < 0.02) ripples.splice(i, 1);
+      }
+
+      // Update & draw spectral nodes
+      for (const p of particles) {
+        if (pointer.active) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 64 && dist > 1) {
+            p.vx -= (dx / dist) * 0.055;
+            p.vy -= (dy / dist) * 0.055;
+          } else if (dist >= 64 && dist < 175) {
+            p.vx += (dx / dist) * 0.011;
+            p.vy += (dy / dist) * 0.011;
+          }
+        }
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        const spd = Math.hypot(p.vx, p.vy);
+        if (spd > 1.35) {
+          p.vx = (p.vx / spd) * 1.35;
+          p.vy = (p.vy / spd) * 1.35;
+        }
+        if (Math.abs(p.vx) < 0.08) p.vx += (Math.random() - 0.5) * 0.04;
+        if (Math.abs(p.vy) < 0.06) p.vy += (Math.random() - 0.5) * 0.04;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 10) { p.x = 10; p.vx = Math.abs(p.vx); }
+        if (p.x > cw - 10) { p.x = cw - 10; p.vx = -Math.abs(p.vx); }
+        if (p.y < 10) { p.y = 10; p.vy = Math.abs(p.vy); }
+        if (p.y > maxY) { p.y = maxY; p.vy = -Math.abs(p.vy); }
+      }
+
+      // Inter-particle multispectral links
+      for (let i = 0; i < particles.length; i++) {
+        const a = particles[i];
+        for (let j = i + 1; j < particles.length; j++) {
+          const b = particles[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 130) {
+            const alpha = (1 - d / 130) * 0.17;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `rgba(${a.col.r}, ${a.col.g}, ${a.col.b}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+        }
+        // Cursor synaptic links
+        if (pointer.active) {
+          const dp = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+          if (dp < 175) {
+            const alpha = (1 - dp / 175) * 0.36;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.strokeStyle = `rgba(${a.col.r}, ${a.col.g}, ${a.col.b}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${a.col.r}, ${a.col.g}, ${a.col.b}, 0.42)`;
+        ctx.fill();
+      }
+
+      rafId = requestAnimationFrame(animateConstellation);
+    }
+
+    // Pause animation when hero is scrolled completely out of view (saves CPU/battery)
+    if ("IntersectionObserver" in window) {
+      const heroObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          if (!rafId) rafId = requestAnimationFrame(animateConstellation);
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }, { threshold: 0.01 });
+      heroObs.observe(heroEl);
+    } else {
+      rafId = requestAnimationFrame(animateConstellation);
+    }
+  }
+
+  // ========================================================================
+  // 4. MAGNETIC BUTTONS + CURSOR SPOTLIGHT + 3D MICRO-TILT ON CARDS
+  // ========================================================================
+  if (isFinePointer && !prefersReduced) {
+    // Magnetic CTA Buttons
+    document.querySelectorAll(".cta-row .btn").forEach((btn) => {
+      btn.addEventListener("mousemove", (e) => {
+        const rect = btn.getBoundingClientRect();
+        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
+        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy - 2).toFixed(1)}px, 0)`;
+      });
+      btn.addEventListener("mouseleave", () => {
+        btn.style.transform = "";
+      });
+    });
+
+    // Dynamic Cursor Spotlight on All Cards & Figure Stages
+    document.querySelectorAll(".hero-plinth, .card.fig-stage, .stat-card, .paradigm-item, .arch-step-btn").forEach((el) => {
+      el.addEventListener("mousemove", (e) => {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        el.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+      });
+    });
+
+    // Gentle Tactile 3D Micro-Tilt on KPI Cards & Paradigm Cards
+    document.querySelectorAll(".stat-card, .paradigm-item").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        const rx = (-py * 7).toFixed(2);
+        const ry = (px * 7).toFixed(2);
+        card.style.transform = `perspective(760px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
+    });
+  }
+
+  // ========================================================================
+  // 5. OPTICAL INSPECTION LOUPE (Live Glass Magnifier on Figure Hover!)
+  // ========================================================================
+  const loupeEl = document.getElementById("optical-loupe");
+  const loupeHud = document.getElementById("optical-loupe-hud");
+  const loupeToggleBtn = document.getElementById("loupe-toggle");
+  const loupeToggleLabel = document.getElementById("loupe-toggle-label");
+  const zoomableImgs = Array.from(document.querySelectorAll(".zoomable-fig"));
+
+  const LOUPE_MODES = [
+    { enabled: true,  zoom: 2.6, label: "Loupe 2.6×", cls: "active" },
+    { enabled: true,  zoom: 4.0, label: "Loupe 4.0×", cls: "active boost" },
+    { enabled: false, zoom: 2.6, label: "Loupe OFF",  cls: "" }
+  ];
+  let loupeModeIdx = isFinePointer ? 0 : 2;
+  let activeLoupeImg = null;
+  const LOUPE_SIZE = 212;
+  const LOUPE_HALF = LOUPE_SIZE / 2;
+
+  function syncLoupeButton() {
+    if (!loupeToggleBtn) return;
+    const m = LOUPE_MODES[loupeModeIdx];
+    loupeToggleBtn.className = `loupe-toggle ${m.cls}`.trim();
+    if (loupeToggleLabel) loupeToggleLabel.textContent = m.label;
+    if (!m.enabled && loupeEl) {
+      loupeEl.classList.remove("visible");
+      loupeEl.style.transform = "translate3d(-999px, -999px, 0) scale(0.72)";
+      activeLoupeImg = null;
+    }
+  }
+  syncLoupeButton();
+
+  if (loupeToggleBtn) {
+    loupeToggleBtn.addEventListener("click", () => {
+      loupeModeIdx = (loupeModeIdx + 1) % LOUPE_MODES.length;
+      syncLoupeButton();
+    });
+  }
+
+  function hideLoupe() {
+    if (!loupeEl) return;
+    loupeEl.classList.remove("visible");
+    activeLoupeImg = null;
+  }
+
+  if (loupeEl && isFinePointer) {
+    zoomableImgs.forEach((img) => {
+      img.addEventListener("mouseenter", () => {
+        const m = LOUPE_MODES[loupeModeIdx];
+        if (!m.enabled) return;
+        activeLoupeImg = img;
+        loupeEl.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+        if (loupeHud) loupeHud.textContent = `${m.zoom.toFixed(1)}×`;
+      });
+
+      img.addEventListener("mousemove", (e) => {
+        const m = LOUPE_MODES[loupeModeIdx];
+        if (!m.enabled) {
+          hideLoupe();
+          return;
+        }
+        const rect = img.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        const relY = e.clientY - rect.top;
+        if (relX < 0 || relY < 0 || relX > rect.width || relY > rect.height) {
+          hideLoupe();
+          return;
+        }
+        if (activeLoupeImg !== img) {
+          activeLoupeImg = img;
+          loupeEl.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+        }
+        if (loupeHud) loupeHud.textContent = `${m.zoom.toFixed(1)}×`;
+
+        const bgW = rect.width * m.zoom;
+        const bgH = rect.height * m.zoom;
+        const bgX = LOUPE_HALF - relX * m.zoom;
+        const bgY = LOUPE_HALF - relY * m.zoom;
+
+        // Keep lens comfortably inside viewport bounds
+        const lx = Math.max(10, Math.min(window.innerWidth - LOUPE_SIZE - 10, e.clientX - LOUPE_HALF));
+        const ly = Math.max(10, Math.min(window.innerHeight - LOUPE_SIZE - 10, e.clientY - LOUPE_HALF));
+
+        loupeEl.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
+        loupeEl.style.backgroundPosition = `${bgX.toFixed(1)}px ${bgY.toFixed(1)}px`;
+        loupeEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) scale(1)`;
+        loupeEl.classList.add("visible");
+      });
+
+      img.addEventListener("mouseleave", hideLoupe);
+    });
+
+    window.addEventListener("scroll", hideLoupe, { passive: true });
+  }
+
+  // ========================================================================
+  // 6. HIGH-RESOLUTION FIGURE LIGHTBOX GALLERY (Keyboard ← / → + Esc)
+  // ========================================================================
   const lbModal = document.getElementById("fig-lightbox");
   const lbImg = document.getElementById("lightbox-img");
   const lbCap = document.getElementById("lightbox-caption");
+  const lbCounter = document.getElementById("lightbox-counter");
   const lbClose = document.getElementById("lightbox-close");
+  const lbPrev = document.getElementById("lightbox-prev");
+  const lbNext = document.getElementById("lightbox-next");
+  let activeGalleryIdx = 0;
+
+  function openLightboxAt(idx) {
+    if (!lbModal || !lbImg || zoomableImgs.length === 0) return;
+    hideLoupe();
+    activeGalleryIdx = (idx + zoomableImgs.length) % zoomableImgs.length;
+    const img = zoomableImgs[activeGalleryIdx];
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || "";
+    if (lbCap) lbCap.textContent = img.dataset.caption || img.alt || "";
+    if (lbCounter) lbCounter.textContent = `${activeGalleryIdx + 1} / ${zoomableImgs.length}`;
+    lbModal.classList.add("open");
+  }
 
   function closeLightbox() {
     if (lbModal) lbModal.classList.remove("open");
   }
 
-  document.querySelectorAll(".zoomable-fig").forEach((img) => {
-    img.addEventListener("click", () => {
-      if (!lbModal || !lbImg) return;
-      lbImg.src = img.src;
-      lbImg.alt = img.alt || "";
-      if (lbCap) lbCap.textContent = img.dataset.caption || img.alt || "";
-      lbModal.classList.add("open");
-    });
+  zoomableImgs.forEach((img, idx) => {
+    img.addEventListener("click", () => openLightboxAt(idx));
   });
 
+  if (lbPrev) lbPrev.addEventListener("click", () => openLightboxAt(activeGalleryIdx - 1));
+  if (lbNext) lbNext.addEventListener("click", () => openLightboxAt(activeGalleryIdx + 1));
   if (lbClose) lbClose.addEventListener("click", closeLightbox);
   if (lbModal) {
     lbModal.addEventListener("click", (e) => {
@@ -91,16 +545,161 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   document.addEventListener("keydown", (e) => {
+    if (!lbModal || !lbModal.classList.contains("open")) return;
     if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft") openLightboxAt(activeGalleryIdx - 1);
+    if (e.key === "ArrowRight") openLightboxAt(activeGalleryIdx + 1);
   });
 
-  // 3. One-click BibTeX Copy (supports both HTTPS/localhost and offline file://)
+  // ========================================================================
+  // 7. SCROLL PROGRESS SPECTRUM BAR + SLIDING NAV SCROLL-SPY
+  // ========================================================================
+  const progressBar = document.getElementById("scroll-progress-bar");
+  const navLinksWrap = document.getElementById("nav-links");
+  const navIndicator = document.getElementById("nav-indicator");
+  const navLinks = Array.from(document.querySelectorAll("#nav-links a[data-sec]"));
+  const spySections = navLinks
+    .map((a) => ({ link: a, el: document.getElementById(a.dataset.sec) }))
+    .filter((item) => item.el);
+
+  function moveNavIndicator(targetLink) {
+    if (!navIndicator || !navLinksWrap || !targetLink) return;
+    const wrapRect = navLinksWrap.getBoundingClientRect();
+    const linkRect = targetLink.getBoundingClientRect();
+    if (linkRect.width <= 0) return;
+    navIndicator.style.left = `${(linkRect.left - wrapRect.left).toFixed(1)}px`;
+    navIndicator.style.width = `${linkRect.width.toFixed(1)}px`;
+    navIndicator.style.opacity = "1";
+  }
+
+  let activeNavLink = null;
+  function updateScrollUI() {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+    if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
+
+    const probeY = window.scrollY + 150;
+    let matched = null;
+    for (const item of spySections) {
+      if (item.el.offsetTop <= probeY) matched = item.link;
+    }
+    if (matched !== activeNavLink) {
+      navLinks.forEach((a) => a.classList.remove("active"));
+      activeNavLink = matched;
+      if (matched) {
+        matched.classList.add("active");
+        moveNavIndicator(matched);
+      } else if (navIndicator) {
+        navIndicator.style.opacity = "0";
+      }
+    }
+  }
+
+  navLinks.forEach((a) => {
+    a.addEventListener("mouseenter", () => moveNavIndicator(a));
+  });
+  if (navLinksWrap) {
+    navLinksWrap.addEventListener("mouseleave", () => {
+      if (activeNavLink) moveNavIndicator(activeNavLink);
+      else if (navIndicator) navIndicator.style.opacity = "0";
+    });
+  }
+  window.addEventListener("scroll", updateScrollUI, { passive: true });
+  window.addEventListener("resize", () => {
+    if (activeNavLink) moveNavIndicator(activeNavLink);
+  });
+  updateScrollUI();
+
+  // ========================================================================
+  // 8. ANIMATED KPI COUNTERS + GENTLE SCROLL REVEAL
+  // ========================================================================
+  const counters = Array.from(document.querySelectorAll(".stat-value[data-count-to]"));
+  function animateCounter(el) {
+    if (el.dataset.counted === "1") return;
+    el.dataset.counted = "1";
+    const target = parseFloat(el.dataset.countTo);
+    const decimals = parseInt(el.dataset.decimals || "0", 10);
+    const prefix = el.dataset.prefix || "";
+    const suffix = el.dataset.suffix || "";
+    if (prefersReduced || isNaN(target)) {
+      el.textContent = `${prefix}${target.toFixed(decimals)}${suffix}`;
+      return;
+    }
+    const duration = 900;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = `${prefix}${(target * eased).toFixed(decimals)}${suffix}`;
+      if (t < 1) requestAnimationFrame(tick);
+      else el.textContent = `${prefix}${target.toFixed(decimals)}${suffix}`;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if ("IntersectionObserver" in window && !prefersReduced) {
+    const countObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateCounter(entry.target);
+          countObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.25 });
+    counters.forEach((el) => countObs.observe(el));
+
+    // Gentle reveal for cards below the fold
+    const revealTargets = Array.from(document.querySelectorAll(
+      "section .card, section .paradigm-item, section .stat-card, section .cnbdf-playground, section .scope-note"
+    ));
+    const revealObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.04, rootMargin: "0px 0px 40px 0px" });
+
+    revealTargets.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95) return; // Already in view: keep visible immediately
+      el.classList.add("reveal-ready");
+      revealObs.observe(el);
+    });
+  }
+
+  // ========================================================================
+  // 9. ONE-CLICK BIBTEX COPY + MICRO-SPARKLE BURST
+  // ========================================================================
+  function burstSparks(btn) {
+    if (prefersReduced || !btn) return;
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const palette = ["#2e6196", "#6b589b", "#b34b54", "#38bdf8", "#a855f7"];
+    for (let i = 0; i < 12; i++) {
+      const dot = document.createElement("span");
+      dot.className = "copy-spark";
+      const ang = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+      const dist = 28 + Math.random() * 28;
+      dot.style.left = `${cx}px`;
+      dot.style.top = `${cy}px`;
+      dot.style.background = palette[i % palette.length];
+      dot.style.setProperty("--dx", `${(Math.cos(ang) * dist).toFixed(1)}px`);
+      dot.style.setProperty("--dy", `${(Math.sin(ang) * dist).toFixed(1)}px`);
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 700);
+    }
+  }
+
   const copyBtn = document.getElementById("copy-bibtex-btn");
   if (copyBtn) {
     copyBtn.addEventListener("click", () => {
       const text = document.getElementById("bibtex-content").innerText.trim();
       const markCopied = () => {
-        copyBtn.textContent = "Copied!";
+        copyBtn.textContent = "Copied ✓";
+        burstSparks(copyBtn);
         setTimeout(() => {
           copyBtn.textContent = "Copy BibTeX";
         }, 1800);
@@ -131,7 +730,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 4. Graceful notice for private-share "Code & Weights" pill when standalone
+  // Graceful notice for private-share "Code & Weights" pill when standalone
   const codeSoonBtn = document.getElementById("code-soon-btn");
   if (codeSoonBtn) {
     codeSoonBtn.addEventListener("click", (e) => {

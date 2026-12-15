@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>World Models for Visual Fusion (OmniSpec-World) | HKUST(GZ)</title>
   <meta name="description" content="World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation (OmniSpec-World) — 2.54B causal scene world model for image and video fusion across adverse weather and camera blackouts." />
-  <link rel="stylesheet" href="assets/css/style.css?v=8" />
+  <link rel="stylesheet" href="assets/css/style.css?v=9" />
 </head>
 <body>
 
-  <!-- 1. FLOATING GLASS TOPBAR -->
+  <!-- 1. FLOATING GLASS TOPBAR + SCROLL SPECTRUM BAR -->
   <nav class="topbar">
     <div class="topbar-inner">
       <a href="#top" class="brand-group">
@@ -17,19 +17,28 @@
         <span class="brand-divider"></span>
         <span class="brand">OmniSpec-World</span>
       </a>
-      <div class="nav-links">
-        <a href="#abstract">Abstract</a>
-        <a href="#method">Architecture</a>
-        <a href="#qualitative">Qualitative</a>
-        <a href="#results">Results</a>
-        <a href="#citation">BibTeX</a>
+      <div class="nav-right">
+        <div class="nav-links" id="nav-links">
+          <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+          <a href="#abstract" data-sec="abstract">Abstract</a>
+          <a href="#method" data-sec="method">Architecture</a>
+          <a href="#qualitative" data-sec="qualitative">Qualitative</a>
+          <a href="#results" data-sec="results">Results</a>
+          <a href="#citation" data-sec="citation">BibTeX</a>
+        </div>
+        <button class="loupe-toggle active" id="loupe-toggle" type="button" title="Toggle 2.6x optical magnifier when hovering figures">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <span id="loupe-toggle-label">Loupe ON</span>
+        </button>
       </div>
     </div>
+    <div class="scroll-progress-track" aria-hidden="true"><div class="scroll-progress-bar" id="scroll-progress-bar"></div></div>
   </nav>
 
   <!-- 2. GRAND EDITORIAL MUSEUM HERO COVER -->
   <header class="hero" id="top">
-    <div class="hero-orbit-bg" aria-hidden="true">
+    <canvas class="hero-constellation" id="hero-constellation" aria-hidden="true"></canvas>
+    <div class="hero-orbit-bg" id="hero-orbit-bg" aria-hidden="true">
       <svg viewBox="0 0 1440 540" fill="none" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="720" cy="240" rx="660" ry="185" stroke="#2E6196" stroke-opacity="0.16" stroke-width="1.2" transform="rotate(-3.5 720 240)" />
         <ellipse cx="720" cy="240" rx="660" ry="185" stroke="#B34B54" stroke-opacity="0.14" stroke-width="1.2" transform="rotate(3.5 720 240)" />
@@ -202,6 +211,60 @@
             <p class="arch-detail-proof" id="arch-detail-proof"></p>
           </div>
         </div>
+
+        <!-- Interactive Live CN-BDF Phase & Outage Playground -->
+        <div class="cnbdf-playground" id="cnbdf-playground">
+          <div class="cnbdf-head">
+            <div class="cnbdf-title-group">
+              <span class="cnbdf-dot" id="cnbdf-dot"></span>
+              <span class="cnbdf-title">Interactive CN-BDF Reliability Phase Lab</span>
+              <span class="cnbdf-mode-badge" id="cnbdf-mode-badge">Zero-Phase Clean Bypass (&rho; = 0)</span>
+            </div>
+            <div class="cnbdf-presets">
+              <button type="button" class="preset-chip active" data-delta="0.18" data-avail="1">Clean Scene</button>
+              <button type="button" class="preset-chip" data-delta="0.68" data-avail="1">Light Haze</button>
+              <button type="button" class="preset-chip" data-delta="1.85" data-avail="1">Heavy Sandstorm</button>
+              <button type="button" class="preset-chip outage" data-delta="2.40" data-avail="0">Blind Outage (a = 0)</button>
+            </div>
+          </div>
+
+          <div class="cnbdf-body">
+            <div class="cnbdf-slider-wrap">
+              <div class="cnbdf-slider-labels">
+                <span>Bayesian Surprise &delta; = <strong id="cnbdf-delta-val">0.18</strong> <span class="cnbdf-sub">(Dead-Zone 2&delta; &le; v = 0.80)</span></span>
+                <label class="outage-switch">
+                  <input type="checkbox" id="cnbdf-outage-chk" />
+                  <span>Simulate Shutter Blackout (<em>a = 0</em>)</span>
+                </label>
+              </div>
+              <input type="range" id="cnbdf-slider" min="0" max="3.00" step="0.02" value="0.18" aria-label="Bayesian Surprise delta" />
+              <div class="cnbdf-zones">
+                <span class="zone-clean">Clean Dead-Zone (&phi; = 0)</span>
+                <span class="zone-active">Active Restoration (A1 &rarr; A2)</span>
+                <span class="zone-outage">World Imagination (W = 6)</span>
+              </div>
+            </div>
+
+            <div class="cnbdf-readouts">
+              <div class="readout-pill">
+                <span class="readout-k">Phase &phi;</span>
+                <span class="readout-v" id="cnbdf-phi-val">0.000</span>
+              </div>
+              <div class="readout-pill">
+                <span class="readout-k">CN-BDF Mask k</span>
+                <span class="readout-v" id="cnbdf-k-val">0.050</span>
+              </div>
+              <div class="readout-pill">
+                <span class="readout-k">Route</span>
+                <span class="readout-v" id="cnbdf-route-val">Bit-Exact</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cnbdf-meter-track">
+            <div class="cnbdf-meter-fill" id="cnbdf-meter-fill"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -281,22 +344,22 @@
 
       <div class="grid-4" style="margin-bottom: 1.25rem;">
         <div class="stat-card">
-          <div class="stat-value">25.36 dB</div>
+          <div class="stat-value" data-count-to="25.36" data-decimals="2" data-suffix=" dB">25.36 dB</div>
           <div class="stat-title">Blind Compound Corruptions</div>
           <p class="stat-desc">Top blind fidelity across 9 OmniDeg regimes (Table 1; <em>Q<sub>CV</sub></em> = 506.6 vs. 544.4 Oracle Text-IF) and 31.12 dB clean fidelity across 1,958 pairs (Table 2).</p>
         </div>
         <div class="stat-card">
-          <div class="stat-value">149 Videos</div>
+          <div class="stat-value" data-count-to="149" data-decimals="0" data-suffix=" Videos">149 Videos</div>
           <div class="stat-title">Full-Length Causal Streaming</div>
           <p class="stat-desc">131,475 native RefRT &amp; VT-MOT frames with near-unit seam ratios (Table 16) and 20.55 dB blind shutter blackout recovery (Table 3).</p>
         </div>
         <div class="stat-card purple">
-          <div class="stat-value">31.58%</div>
+          <div class="stat-value" data-count-to="31.58" data-decimals="2" data-suffix="%">31.58%</div>
           <div class="stat-title">Downstream Perception</div>
           <p class="stat-desc">+8.45 pp degraded FMB SegFormer-B0 mIoU and +0.0718 M3FD YOLOX AP@50 over Visible RGB (Table 4a), plus +0.3382 blackout MOTA (Table 17).</p>
         </div>
         <div class="stat-card purple">
-          <div class="stat-value">+5.00 dB</div>
+          <div class="stat-value" data-count-to="5.00" data-decimals="2" data-prefix="+" data-suffix=" dB">+5.00 dB</div>
           <div class="stat-title">Matched World-Prior Gain</div>
           <p class="stat-desc">Across 16-frame IR, VIS, and dual blackouts, matched 3.2k <em>W = 6</em> reaches 19.40 dB vs. 14.40 dB <em>No-World-Prior</em> (19.85 dB final EMA; Table 18).</p>
         </div>
@@ -437,17 +500,28 @@
     </div>
   </footer>
 
-  <!-- HIGH-RESOLUTION FIGURE LIGHTBOX -->
+  <!-- OPTICAL INSPECTION LOUPE (FLOATING GLASS MAGNIFIER FOR FIGURES) -->
+  <div class="optical-loupe" id="optical-loupe" aria-hidden="true">
+    <div class="optical-loupe-crosshair"></div>
+    <div class="optical-loupe-hud" id="optical-loupe-hud">2.6&times;</div>
+  </div>
+
+  <!-- HIGH-RESOLUTION FIGURE LIGHTBOX GALLERY -->
   <div class="lightbox-modal" id="fig-lightbox" role="dialog" aria-modal="true" aria-label="High-Resolution Figure Preview">
     <div class="lightbox-inner">
       <div class="lightbox-bar">
         <span id="lightbox-caption"></span>
-        <button class="lightbox-close" id="lightbox-close" type="button">Close (Esc)</button>
+        <div class="lightbox-actions">
+          <span class="lightbox-counter" id="lightbox-counter">1 / 11</span>
+          <button class="lightbox-nav" id="lightbox-prev" type="button" title="Previous figure (&larr;)">&larr;</button>
+          <button class="lightbox-nav" id="lightbox-next" type="button" title="Next figure (&rarr;)">&rarr;</button>
+          <button class="lightbox-close" id="lightbox-close" type="button">Close (Esc)</button>
+        </div>
       </div>
       <img id="lightbox-img" src="" alt="" />
     </div>
   </div>
 
-  <script src="assets/js/main.js?v=6"></script>
+  <script src="assets/js/main.js?v=7"></script>
 </body>
 </html>
