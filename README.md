@@ -3,7 +3,7 @@
 <img src="project-page/assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ)" height="46" />
 
 # World Models for Visual Fusion
-### Persistent Scene Estimation under Sensor Degradation (`OmniSpec-World`)
+### Persistent Scene Estimation under Sensor Degradation
 
 **Xilai Li**<sup>1</sup> &nbsp;&nbsp;&bull;&nbsp;&nbsp; **Lei Zhu**<sup>1,*</sup>
 
@@ -53,9 +53,9 @@ Visual fusion seeks to recover a coherent physical scene from complementary sens
 
 **Three Coupled Core Mechanisms:**
 
-1. **Continuous Noise-Bridged Diffusion Forcing (`CN-BDF`) & $W{=}6$ Causal World Memory**: Adapts the 20-block prefix of `Wan2.2-TI2V-5B` (`2.541B` unmerged / `2.522B` merged active DiT parameters, `22.59M` trainable LoRA + CN-BDF weights) with an analytical zero-phase dead zone ($2\delta_t^m \le v_t^m \Rightarrow \phi_t^m = 0$) and a rolling six-block clean-endpoint KV cache.
-2. **Modality-Asymmetric Zero-Phase Restoration Cascade**: Routes uncorrupted streams through a SHA-256 bit-exact bypass ($\max |r_2^m - x_t^m| = 0.0$) while clearing localized particles, sensor noise, and fixed-pattern stripes prior to global atmospheric scattering and illumination recovery.
-3. **Signed Two-Scale Band-Bounded Readout**: Transfers dominant fine ($\mathcal{B}_1 = I - G$) and structural ($\mathcal{B}_2 = G - G^3$) details strictly within pointwise restored source envelopes ($|\tilde{b}_{t,j}| \le C_{t,j}$) to eliminate synthetic halo overshoot.
+1. **Continuous Noise-Bridged Diffusion Forcing (`CN-BDF`) & *W* = 6 Causal World Memory**: Adapts the 20-block prefix of `Wan2.2-TI2V-5B` (`2.541B` unmerged / `2.522B` merged active DiT parameters, `22.59M` trainable LoRA + CN-BDF weights) with an analytical zero-phase dead zone (`2δ ≤ v ⇒ φ = 0`) and a rolling six-block clean-endpoint KV cache.
+2. **Modality-Asymmetric Zero-Phase Restoration Cascade**: Routes uncorrupted streams through a SHA-256 bit-exact bypass (`max |r₂ − x| = 0.0`) while clearing localized particles, sensor noise, and fixed-pattern stripes prior to global atmospheric scattering and illumination recovery.
+3. **Signed Two-Scale Band-Bounded Readout**: Transfers dominant fine (*B*<sub>1</sub> = *I* − *G*) and structural (*B*<sub>2</sub> = *G* − *G*<sup>3</sup>) details strictly within pointwise restored source envelopes (|*b̃*<sub>*t,j*</sub>| ≤ *C*<sub>*t,j*</sub>) to eliminate synthetic halo overshoot.
 
 ---
 
@@ -143,7 +143,7 @@ cd OmniSpec-World
 pip install -e ".[dev,hub]"
 ```
 
-Run the automated mathematical and systems verification suite (`0.0` future leakage, SHA-256 bit-exact clean bypass, CN-BDF optimality, rolling $W{=}6$ KV cache, and pointwise band envelope bounds):
+Run the automated mathematical and systems verification suite (`0.0` future leakage, SHA-256 bit-exact clean bypass, CN-BDF optimality, rolling *W* = 6 KV cache, and pointwise band envelope bounds):
 
 ```bash
 pytest
@@ -180,7 +180,7 @@ python -m omnispec_world.cli.infer_image \
 
 ### 2. 8-Frame Causal Streaming Video Fusion
 
-Processes arbitrary-length registered video directories in non-overlapping 8-frame causal chunks (`4n+1` causal tail repeat + native-length crop) while rolling the $W{=}6$ clean-endpoint KV cache across chunk boundaries with zero future frames:
+Processes arbitrary-length registered video directories in non-overlapping 8-frame causal chunks (`4n+1` causal tail repeat + native-length crop) while rolling the *W* = 6 clean-endpoint KV cache across chunk boundaries with zero future frames:
 
 ```bash
 python -m omnispec_world.cli.infer_video \
@@ -215,15 +215,15 @@ python benchmark/verify_ledger.py
 python scripts/reproduce_tables/verify_published_tables.py
 ```
 
-Full metric specifications (including unified chunk-boundary jump ratio $R_{\mathrm{seam}}$) are documented in [benchmark/PROTOCOL.md](benchmark/PROTOCOL.md) and [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+Full metric specifications (including unified chunk-boundary jump ratio *R*<sub>seam</sub>) are documented in [benchmark/PROTOCOL.md](benchmark/PROTOCOL.md) and [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
 ---
 
 ## Scope & Operational Boundaries
 
 - **Spatially Registered Inputs**: `OmniSpec-World` assumes pixel-aligned (pre-registered) visible and infrared frames at matching spatial dimensions. Unregistered dual-camera rigs require geometric calibration prior to fusion.
-- **Visual Scene Estimation vs. Radiometric Thermometry**: During blind thermal shutter blackouts ($a_t^{\mathrm{ir}} = 0$), imagined thermal structures represent learned cross-modal and temporal visual estimates for structural continuity and downstream perception, **not** calibrated physical temperature measurements.
-- **Streaming Throughput**: Full 2.52B active DiT + 9.52M readout streaming runs at `6.06 FPS` (`165.1 ms/frame`, `13.39 GiB` VRAM) at $480{\times}640$ on one NVIDIA H100 (`6.60 FPS` on H200); the isolated 9.52M native readout runs at `13.13 FPS` (`0.95 GiB` VRAM).
+- **Visual Scene Estimation vs. Radiometric Thermometry**: During blind thermal shutter blackouts (*a*<sub>*t*</sub><sup>ir</sup> = 0), imagined thermal structures represent learned cross-modal and temporal visual estimates for structural continuity and downstream perception, **not** calibrated physical temperature measurements.
+- **Streaming Throughput**: Full 2.52B active DiT + 9.52M readout streaming runs at `6.06 FPS` (`165.1 ms/frame`, `13.39 GiB` VRAM) at `480 × 640` on one NVIDIA H100 (`6.60 FPS` on H200); the isolated 9.52M native readout runs at `13.13 FPS` (`0.95 GiB` VRAM).
 
 ---
 
