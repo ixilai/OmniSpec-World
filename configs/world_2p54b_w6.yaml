@@ -1,0 +1,28 @@
+# OmniSpec-World Stage-1 3D Block-Causal World Model Configuration
+backbone:
+  pretrained_id: "Wan-AI/Wan2.2-TI2V-5B"
+  prefix_blocks: 20              # Blocks 0..19 of 30-block Wan2.2-TI2V
+  hidden_dim: 3072
+  ffn_dim: 14336
+  num_heads: 24
+  latent_channels: 48
+  reference_grid: [384, 512]
+  rolling_kv_window: 6           # W = 6 clean-endpoint historical blocks
+  inference_trajectories: 8      # K = 8 Welford posterior trajectories
+  inference_noise_floor_k0: 0.0  # Exact zero-noise floor on clean observations
+
+lora_adaptation:
+  rank: 16
+  targets: ["self_attn.q", "self_attn.k", "self_attn.v", "self_attn.o", "ffn.0", "ffn.2"]
+  trainable_parameters: 22591360
+  unmerged_dit_parameters: 2540852096
+  merged_active_dit_parameters: 2521846656
+  batch_size: 256
+  updates: 3200
+
+cnbdf:
+  dead_zone_condition: "2 * delta <= v -> phi = 0"
+  ridge_lambda: 12.0
+  companion_bridge_blend: 0.35
+  innovation_variance_floor: 0.025
+  innovation_variance_scale: 0.25

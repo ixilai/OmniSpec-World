@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+.venv/
+venv/
+
+# OS & Editors
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+
+# Model checkpoints & local caches (distributed via release / HF Hub)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+checkpoints/
+weights/
+outputs/
+runs/
+
+# Legacy unused project-page draft assets (not referenced by project-page/index.html)
+project-page/media/
+project-page/assets/comparisons/
+project-page/assets/outage_timeline/
+project-page/assets/world_modes/

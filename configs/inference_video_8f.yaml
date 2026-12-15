@@ -1,0 +1,11 @@
+# Default 8-Frame Causal Chunk Video Streaming Configuration
+mode: "causal_video"
+chunk_size: 8                    # Two 4-frame temporal VAE blocks per causal step
+tail_padding: "4n+1_causal_repeat_then_native_crop"
+rolling_kv_window: 6             # W = 6 clean-endpoint KV blocks rolled across chunks
+future_frames_accessed: 0        # Strictly zero future leakage
+k0_inference: 0.0
+particles: 8
+seed: 27
+precision: "bf16"
+recommended_vram_gb: 16          # 13.39 GiB peak allocated at 480x640 (6.06 FPS on H100, 6.60 FPS on H200)

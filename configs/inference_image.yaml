@@ -1,0 +1,9 @@
+# Default Still-Image Inference Configuration
+mode: "still"
+temporal_history: "empty"        # H_0 = empty for zero-history single-pair inference
+exposure_beta: 0.0               # 0.0 = automatic blind mode; > 0.05 activates night-as-day lift
+k0_inference: 0.0
+particles: 8
+seed: 27
+precision: "bf16"
+recommended_vram_gb: 12          # 8.75 GiB peak allocated at 480x640 on NVIDIA H100

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Models for Visual Fusion (OmniSpec-World) | HKUST(GZ)</title>
+  <meta name="description" content="World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation (OmniSpec-World) — 2.54B causal scene world model for image and video fusion across adverse weather and camera blackouts." />
+  <link rel="stylesheet" href="assets/css/style.css?v=8" />
+</head>
+<body>
+
+  <!-- 1. FLOATING GLASS TOPBAR -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand-group">
+        <img class="nav-logo" src="assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ) Logo" />
+        <span class="brand-divider"></span>
+        <span class="brand">OmniSpec-World</span>
+      </a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Architecture</a>
+        <a href="#qualitative">Qualitative</a>
+        <a href="#results">Results</a>
+        <a href="#citation">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 2. GRAND EDITORIAL MUSEUM HERO COVER -->
+  <header class="hero" id="top">
+    <div class="hero-orbit-bg" aria-hidden="true">
+      <svg viewBox="0 0 1440 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="720" cy="240" rx="660" ry="185" stroke="#2E6196" stroke-opacity="0.16" stroke-width="1.2" transform="rotate(-3.5 720 240)" />
+        <ellipse cx="720" cy="240" rx="660" ry="185" stroke="#B34B54" stroke-opacity="0.14" stroke-width="1.2" transform="rotate(3.5 720 240)" />
+        <ellipse cx="720" cy="240" rx="540" ry="225" stroke="#6B589B" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="5 7" />
+        <circle cx="720" cy="240" r="245" stroke="#2E6196" stroke-opacity="0.09" stroke-width="1" />
+        <circle cx="152" cy="188" r="4" fill="#2E6196" fill-opacity="0.4" />
+        <circle cx="1288" cy="188" r="4" fill="#6B589B" fill-opacity="0.4" />
+        <circle cx="290" cy="112" r="3.5" fill="#B34B54" fill-opacity="0.35" />
+        <circle cx="1150" cy="112" r="3.5" fill="#2E6196" fill-opacity="0.35" />
+      </svg>
+    </div>
+
+    <div class="container">
+      <div class="hero-crest-row">
+        <img class="hero-crest-logo" src="assets/logo/logo-e-blue-2x.png" alt="The Hong Kong University of Science and Technology (Guangzhou)" />
+        <span class="hero-crest-sep"></span>
+        <span class="hero-crest-label">OmniSpec-World &bull; Causal Visual World Model</span>
+      </div>
+
+      <h1 class="hero-title">World Models for Visual Fusion</h1>
+      <div class="hero-subtitle">Persistent Scene Estimation under Sensor Degradation</div>
+
+      <div class="authors">
+        <a href="mailto:xli307@connect.hkust-gz.edu.cn">Xilai Li</a>
+        <a href="mailto:leizhu@hkust-gz.edu.cn">Lei Zhu<sup>*</sup></a>
+      </div>
+      <div class="affiliation">
+        The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, China
+      </div>
+      <div class="corr-note">
+        <a href="mailto:xli307@connect.hkust-gz.edu.cn">xli307@connect.hkust-gz.edu.cn</a> &bull;
+        <sup>*</sup>Corresponding Author: <a href="mailto:leizhu@hkust-gz.edu.cn">leizhu@hkust-gz.edu.cn</a>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="assets/OmniSpec_World_arXiv.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          arXiv Paper (PDF)
+        </a>
+        <a class="btn btn-accent" href="#qualitative">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Qualitative Results
+        </a>
+        <a class="btn" href="https://github.com/ixilai/OmniSpec-World" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Code &amp; Weights
+        </a>
+        <a class="btn" href="#citation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h3l2-4V7H5v6h3"/><path d="M15 17h3l2-4V7h-6v6h3"/></svg>
+          BibTeX
+        </a>
+      </div>
+
+      <!-- Elevated Museum Plinth Featuring Figure 1 -->
+      <div class="hero-plinth">
+        <img class="hero-teaser-img zoomable-fig" src="assets/figures/fig1_hero_cover_teaser.png?v=6" alt="Figure 1: OmniSpec-World Flagship Overview" data-caption="Figure 1. Overview of OmniSpec-World, a 2.54B-parameter causal scene world model for visual fusion across daytime adverse weather, 16-frame blind blackouts, and cross-task transfer." />
+        <div class="hero-plinth-footer">
+          <div class="plinth-pillar">
+            <div class="plinth-pillar-title">Zero-Phase Clean Bypass</div>
+            <div class="plinth-pillar-desc">Closed-form CN-BDF dead-zone (2&delta; &le; v) routes clean sensors bit-exact without cross-modal blur.</div>
+          </div>
+          <div class="plinth-pillar crimson">
+            <div class="plinth-pillar-title">W = 6 Causal World Memory</div>
+            <div class="plinth-pillar-desc">Six rolling clean-endpoint KV blocks sustain motion coherence with strictly zero future frames.</div>
+          </div>
+          <div class="plinth-pillar purple">
+            <div class="plinth-pillar-title">2.54B Outage Imagination</div>
+            <div class="plinth-pillar-desc">Reconstructs missing IR, VIS, or dual streams across 16-frame blackouts (+5.00 dB matched gain).</div>
+          </div>
+          <div class="plinth-pillar">
+            <div class="plinth-pillar-title">Universal 5-Track Hub</div>
+            <div class="plinth-pillar-desc">Unified VIS-IR leadership across 149 full videos plus frozen-world transfer to MEF, MFF &amp; Medical.</div>
+          </div>
+        </div>
+        <p class="hero-caption-line">
+          <strong>Figure 1. Overview of OmniSpec-World.</strong> Top: zero-phase clean bypass, six-block causal memory, and world rollout orbiting a 12-regime multispectral world astrolabe. Bottom: daytime adverse-weather restoration, 35mm blind blackout cinema rollout, and cross-task perception transfer.
+          <span class="fig-zoom-hint">Click to zoom</span>
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. ABSTRACT & WORLD-MODELING PARADIGM -->
+  <section id="abstract" class="alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">Abstract &amp; Paradigm</div>
+        <h2>From Direct Appearance Blending to Persistent Causal Scene Estimation</h2>
+      </div>
+      <p class="abstract-body">
+        Dependable perception across darkness, fog, precipitation, and sensor faults is vital for autonomous driving, nighttime robotics, and aerial rescue. Visible and thermal cameras capture complementary physical cues, yet real-world sensing subjects each stream to shifting corruptions, shutter blackouts, and gain drift, causing appearance-blending networks to mistake volatile artifacts for scene structure. We present <strong>OmniSpec-World</strong>, a visual fusion world model that formulates registered image and video fusion as persistent, temporally causal scene estimation under sensor degradation and outages. A 2.54B-parameter 3D block-causal world model pairs Continuous Noise-Bridged Diffusion Forcing (CN-BDF) reliability phases with a six-block latent memory to propagate persistent latent scene structure across dynamic videos, sensor outages, and single stills. Guided by this world state, a modality-asymmetric zero-phase cascade routes clean streams through an exact restoration bypass while clearing local interference before global scattering and illumination recovery. A signed band-bounded readout then transfers dominant two-scale detail within restored source envelopes. Across over 2.35 million full-resolution inference evaluations spanning clean stills, compound corruptions, 149 full-length videos, sensor outages, and downstream perception, one unified OmniSpec-World checkpoint delivers leading blind fidelity, blackout recovery, and semantic utility, while its frozen world encoder with task-conditioned readouts transfers across multi-focus, multi-exposure, and medical imaging.
+      </p>
+
+      <div class="card fig-stage">
+        <img class="figure-img zoomable-fig" src="assets/figures/fig1_world_teaser.png?v=3" alt="Figure 2: World-Modeling Paradigm of OmniSpec-World" data-caption="Figure 2. World-modeling paradigm of OmniSpec-World: direct pixel blending vs. 2.54B causal world model with CN-BDF phases and W=6 rollout." />
+        <div class="caption-note">
+          <strong>Figure 2. World-Modeling Paradigm.</strong> Left: direct pixel blending loses targets during Track D thermal blackouts (19.0 vs. 20.6 dB) and bakes storm particles. Center: 2.54B causal world model for persistent scene estimation with CN-BDF phases and <em>W = 6</em> rollout. Right: unified VIS-IR and cross-task gains.
+          <span class="fig-zoom-hint">Click to zoom</span>
+        </div>
+      </div>
+
+      <div class="paradigm-strip">
+        <div class="paradigm-item">
+          <div class="paradigm-eyebrow">Prior Paradigm 1</div>
+          <h3>Framewise Appearance Blending</h3>
+          <p>Memoryless 2D fusion blends raw observations per frame, leaking smoke and glare into clean channels and collapsing (0.0000 MOTA) during camera blackouts.</p>
+        </div>
+        <div class="paradigm-item">
+          <div class="paradigm-eyebrow">Prior Paradigm 2</div>
+          <h3>Short-Window Video Fusion</h3>
+          <p>Local sliding windows stabilize clean streams yet smear moving actors once blind shutter outages exceed the short pixel buffer (10.55 dB mean outage PSNR).</p>
+        </div>
+        <div class="paradigm-item ours">
+          <div class="paradigm-eyebrow">Our Paradigm &bull; OmniSpec-World</div>
+          <h3>Persistent Causal World State</h3>
+          <p>Reliability-gated CN-BDF phases and <em>W = 6</em> clean-endpoint KV memory sustain scene structure across 16-frame single- and dual-sensor blackouts (19.85 dB).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SYMMETRIC CLOSED-LOOP ARCHITECTURE -->
+  <section id="method">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">Closed-Loop Architecture</div>
+        <h2>Bayesian Surprise Gate, 2.54B Causal World Model &amp; Bounded Readout</h2>
+        <p>Click any of the five symmetric stages below to inspect its equation, physical role, and verified benchmark evidence in <strong>Figure 3</strong>.</p>
+      </div>
+
+      <div class="card fig-stage">
+        <img class="figure-img zoomable-fig" src="assets/figures/fig1_omnispec_overview.png?v=3" alt="Figure 3: Symmetric Closed-Loop Architecture of OmniSpec-World" data-caption="Figure 3. Symmetric closed-loop architecture of OmniSpec-World organized around the central 2.54B Causal Scene World Model." />
+        <div class="caption-note">
+          <strong>Figure 3. Symmetric Closed-Loop Architecture.</strong> Left: (1) Reliability Gate and (2) Modality Masking weight clean, degraded, or blackout latents against feedback world priors. Center: 2.54B Causal Scene World Model executes 3D DiT persistent estimation, blackout imagination, and <em>W = 6</em> memory feedback. Right: (3) Asymmetric Restore and (4) Bounded Fusion render halo-free RGB and flicker-free video.
+          <span class="fig-zoom-hint">Click to zoom</span>
+        </div>
+      </div>
+
+      <div class="arch-explorer">
+        <div class="arch-stepper" role="tablist" aria-label="Interactive Architecture Stages">
+          <button class="arch-step-btn" type="button" data-arch="m1">
+            <span class="arch-tag">Module 1 &bull; Left</span>
+            <span class="arch-name">Reliability Gate</span>
+          </button>
+          <button class="arch-step-btn" type="button" data-arch="m2">
+            <span class="arch-tag">Module 2 &bull; Left</span>
+            <span class="arch-name">Modality Masking</span>
+          </button>
+          <button class="arch-step-btn core active" type="button" data-arch="core">
+            <span class="arch-tag">Center Hub &bull; 2.54B</span>
+            <span class="arch-name">Causal Scene World Model</span>
+          </button>
+          <button class="arch-step-btn restore" type="button" data-arch="m3">
+            <span class="arch-tag">Module 3 &bull; Right</span>
+            <span class="arch-name">Asymmetric Restore</span>
+          </button>
+          <button class="arch-step-btn" type="button" data-arch="m4">
+            <span class="arch-tag">Module 4 &bull; Right</span>
+            <span class="arch-name">Bounded Fusion</span>
+          </button>
+        </div>
+
+        <div class="arch-detail-card" id="arch-detail-card">
+          <div>
+            <h3 class="arch-detail-title" id="arch-detail-title">Core Hub: 2.54B Causal Scene World Model &amp; W = 6 Memory</h3>
+            <p class="arch-detail-body" id="arch-detail-body"></p>
+          </div>
+          <div class="arch-detail-meta">
+            <div class="arch-detail-eq" id="arch-detail-eq"></div>
+            <p class="arch-detail-proof" id="arch-detail-proof"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MAIN-PAPER QUALITATIVE COMPARISONS (FIGURE 4 FULL-STAGE PLATE) -->
+  <section id="qualitative" class="alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">Qualitative Comparisons</div>
+        <h2>Multi-Domain Visual Results Across Corruptions &amp; Fusion Tasks</h2>
+        <p>Main-paper qualitative plate comparing our unified VIS-IR checkpoint under headlight glare, joint sensor noise, raindrops, and night-as-day modulation, alongside frozen-world transfer across multi-exposure, medical PET-MRI, and multi-focus fusion. Additional multi-dataset visual plates appear in the <a href="assets/OmniSpec_World_arXiv.pdf" target="_blank" rel="noopener" style="color:var(--primary); font-weight:600; text-decoration:none;">22-page paper PDF</a>.</p>
+      </div>
+
+      <div class="card fig-stage">
+        <img class="figure-img zoomable-fig" src="assets/figures/fig_v51_omnideg_qualitative.png?v=3" alt="Figure 4: Asymmetric Qualitative Comparison Across Four Imaging Domains" data-caption="Figure 4. Asymmetric qualitative comparison across four imaging domains: VIS-IR corruptions with 2×4 ROI zooms and pixel error maps, MEF & night-as-day modulation, and PET-MRI & MFF cross-task transfer." />
+        <div class="caption-note">
+          <strong>Figure 4. Asymmetric Qualitative Comparison Across Four Imaging Domains.</strong> (a) Glare, joint noise, and raindrops pairing eight 2&times;4 baseline ROI zooms against OmniSpec-World and pixel error maps (OmniFuse vs. Ours). (b) Six-method multi-exposure fusion (MEF) and night-as-day illumination modulation. (c) Six-method PET-MRI medical fusion and five-method multi-focus fusion (MFF).
+          <span class="fig-zoom-hint">Click to zoom</span>
+        </div>
+      </div>
+
+      <!-- Extended Appendix Qualitative Plates (Figures 6-8, All Directly Visible) -->
+      <div class="plate-gallery">
+        <div class="plate-subhead">
+          <div>
+            <div class="plate-subkicker">Appendix Visual Plates &bull; Figures 6&ndash;8</div>
+            <h3 class="plate-subtitle">Extended Corruptions, Multi-Dataset Adverse Weather &amp; Downstream Perception</h3>
+          </div>
+        </div>
+
+        <div class="plate-panels">
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_extended_qualitative.png?v=3" alt="Figure 6: Complementary Qualitative Comparisons" data-caption="Figure 6. Complementary qualitative comparisons matching Figure 4: visible noise, thermal noise, low thermal contrast, MEFB (Arno), MFFW, and Harvard CT-MRI & SPECT-MRI brain fusion." />
+            <div class="caption-note">
+              <strong>Figure 6. Complementary Qualitative Comparisons.</strong> (a) Visible noise, thermal noise, and low thermal contrast with 2&times;4 baseline zooms and pixel residual maps. (b) Six-method MEFB (<code>Arno</code>) and five-panel MFFW (<code>mffw_04</code>). (c) Harvard CT-MRI and SPECT-MRI brain fusion.
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_multidataset_weather.png?v=3" alt="Figure 7: Multi-Dataset Adverse-Weather, Tactical-Smoke, and Motion-Blur Comparisons" data-caption="Figure 7. Multi-dataset adverse-weather, tactical-smoke, and motion-blur comparisons across TNO, MSRS, AWMM-100K, and HDO." />
+            <div class="caption-note">
+              <strong>Figure 7. Multi-Dataset Adverse-Weather, Tactical-Smoke &amp; Motion-Blur Comparisons.</strong> Across TNO, MSRS, AWMM-100K, and HDO: (a) tactical smoke, heavy snow, and heavy rain pairing 2&times;4 baseline zooms with OmniSpec-World outputs and residual maps; (b) dense road haze and real mountain fog; (c) compound rain-snow and nighttime motion blur.
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_perception_multiscene.png?v=3" alt="Figure 8: Downstream Perception and Outage Comparisons" data-caption="Figure 8. Downstream perception and outage comparisons across M3FD YOLOX detection, FMB SegFormer-B0 segmentation, and M3SVD thermal blackout rollout." />
+            <div class="caption-note">
+              <strong>Figure 8. Downstream Perception &amp; Outage Comparisons Across M3FD, FMB, and M3SVD.</strong> (a) M3FD YOLOX detection and FMB SegFormer-B0 segmentation against eight baselines with reference crops. (b) M3FD avenue and tunnel rain-haze detection versus two-pass cascades. (c) FMB high-rise segmentation and M3SVD thermal blackout rollout (<em>t = 18</em>).
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. WORLD IMAGINATION, QUANTITATIVE BENCHMARKS & COMPUTE EFFICIENCY -->
+  <section id="results">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">World Rollout &amp; Audited Benchmarks</div>
+        <h2>Causal Outage Imagination &amp; Quantitative Highlights Across Five Tracks</h2>
+        <p>Tracks A through D and downstream perception evaluate one unified VIS-IR checkpoint across over 2.35M full-resolution inferences; Track E transfers the frozen 2.54B world encoder with lightweight task-conditioned readouts.</p>
+      </div>
+
+      <!-- Full-Stage Showcase of Figure 5 (World Imagination & CN-BDF Calibration) -->
+      <div class="card fig-stage" style="margin-bottom: 1.25rem;">
+        <img class="figure-img zoomable-fig" src="assets/figures/fig5_world_imagination_calibration.png?v=3" alt="Figure 5: World Imagination and CN-BDF Calibration" data-caption="Figure 5. Causal world imagination across 16-frame blind outages, multi-horizon rollout L=4..20, and CN-BDF severity calibration." />
+        <div class="caption-note">
+          <strong>Figure 5. Causal World Imagination &amp; CN-BDF Calibration.</strong> (a) Sixteen-frame blind outage timeline (<em>t = 9..24</em>), nighttime pedestrian outage fusion and blind thermal rollout, and full-frame VIS and dual-camera blackout imagination with pixel error maps. (b) Six-block memory widens its blind thermal rollout lead over <em>W = 1</em> up to +1.55 dB at <em>L = 20</em> frames. (c) Peak CN-BDF phase tracks physical severity monotonically (Spearman <em>&rho;<sub>max</sub></em> = 1.000, zero companion bleed, 0.9813 IR AUROC).
+          <span class="fig-zoom-hint">Click to zoom</span>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 1.25rem;">
+        <div class="stat-card">
+          <div class="stat-value">25.36 dB</div>
+          <div class="stat-title">Blind Compound Corruptions</div>
+          <p class="stat-desc">Top blind fidelity across 9 OmniDeg regimes (Table 1; <em>Q<sub>CV</sub></em> = 506.6 vs. 544.4 Oracle Text-IF) and 31.12 dB clean fidelity across 1,958 pairs (Table 2).</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">149 Videos</div>
+          <div class="stat-title">Full-Length Causal Streaming</div>
+          <p class="stat-desc">131,475 native RefRT &amp; VT-MOT frames with near-unit seam ratios (Table 16) and 20.55 dB blind shutter blackout recovery (Table 3).</p>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-value">31.58%</div>
+          <div class="stat-title">Downstream Perception</div>
+          <p class="stat-desc">+8.45 pp degraded FMB SegFormer-B0 mIoU and +0.0718 M3FD YOLOX AP@50 over Visible RGB (Table 4a), plus +0.3382 blackout MOTA (Table 17).</p>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-value">+5.00 dB</div>
+          <div class="stat-title">Matched World-Prior Gain</div>
+          <p class="stat-desc">Across 16-frame IR, VIS, and dual blackouts, matched 3.2k <em>W = 6</em> reaches 19.40 dB vs. 14.40 dB <em>No-World-Prior</em> (19.85 dB final EMA; Table 18).</p>
+        </div>
+      </div>
+
+      <!-- Extended Appendix Quantitative Analysis Plates (Figures 9-11, All Directly Visible) -->
+      <div class="plate-gallery" style="margin-bottom: 1.35rem;">
+        <div class="plate-subhead">
+          <div>
+            <div class="plate-subkicker">Appendix Diagnostic Analysis &bull; Figures 9&ndash;11</div>
+            <h3 class="plate-subtitle">Scaling Laws, 149-Video Streaming Distributions &amp; Outage Tracking</h3>
+          </div>
+        </div>
+
+        <div class="plate-panels">
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_scaling_mechanisms.png?v=3" alt="Figure 9: 2.54B World-Model Scaling and Mechanism Trajectories" data-caption="Figure 9. 2.54B world-model scaling and mechanism trajectories: depth scaling (d=20), paired W=1 to W=6 vector-shift plane, multi-horizon rollout curves, and clean vs. outage thermal fidelity." />
+            <div class="caption-note">
+              <strong>Figure 9. 2.54B World-Model Scaling &amp; Mechanism Trajectories.</strong> (a) Seven-point Wan2.2 depth scaling (<em>d = 20</em>). (b) Paired <em>W = 1 &rarr; 6</em> vector-shift plane across 18 factorial and matched 3.2k runs. (c) Multi-horizon rollout curves (<em>H &isin; {1, 4, 8, 16}</em>). (d) Decoded clean-versus-outage thermal fidelity plane.
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_149video_distribution.png?v=3" alt="Figure 10: Complete 149-Video Sole-Checkpoint Distribution" data-caption="Figure 10. Complete 149-video sole-checkpoint distribution across RefRT (31 sequences, 48,815 frames) and VT-MOT (118 sequences, 82,660 frames)." />
+            <div class="caption-note">
+              <strong>Figure 10. Complete 149-Video Sole-Checkpoint Distribution.</strong> Across RefRT (31 sequences, 48,815 frames) and VT-MOT (118 sequences, 82,660 frames): (a) sequence length versus max-source SSIM; (b) clean warping error <em>E<sub>warp</sub></em> versus chunk-boundary seam ratio <em>R<sub>seam</sub></em>; (c) max-source PSNR versus edge artifact ratio <em>N<sub>abf</sub></em> against full-coverage external baselines.
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+
+          <div class="card fig-stage">
+            <img class="figure-img zoomable-fig" src="assets/figures/fig_app_perception_closedloop.png?v=3" alt="Figure 11: Downstream Perception Synergy and Outage Tracking Evaluation" data-caption="Figure 11. Downstream perception synergy and outage tracking evaluation: FMB segmentation matrix, paired 12-video half-violin LPIPS distributions across four-way outages, and VT-MOT blackout tracking Pareto." />
+            <div class="caption-note">
+              <strong>Figure 11. Downstream Perception Synergy &amp; Outage Tracking Evaluation.</strong> (a) Annotated degraded FMB segmentation matrix across five corruptions. (b) Paired 12-video half-violin LPIPS distributions across four-way outages (<em>W = 1 &rarr; 6</em>). (c) Downstream VT-MOT thermal-blackout tracking MOTA versus fused LPIPS Pareto plane.
+              <span class="fig-zoom-hint">Click to zoom</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.94rem;">End-to-End World-State Necessity (16-Frame Outages, Table 18)</h3>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Configuration</th>
+                <th>IR Out.</th>
+                <th>VIS Out.</th>
+                <th>Dual Out.</th>
+                <th>Mean dB &uarr;</th>
+                <th>Dual MOTA &uarr;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>EvoFuse (Framewise)</td><td>14.63</td><td>7.83</td><td>6.80</td><td>9.75</td><td>+0.0000</td></tr>
+              <tr><td>VideoFusion (Causal 7f)</td><td>17.48</td><td>8.30</td><td>5.87</td><td>10.55</td><td><strong>+0.0320</strong></td></tr>
+              <tr><td>No-World-Prior (Matched 3.2k)</td><td>18.79</td><td>12.72</td><td>11.68</td><td>14.40</td><td>+0.0000</td></tr>
+              <tr><td>Frozen Wan2.2 (0k) + Readout</td><td>20.61</td><td>10.94</td><td>11.36</td><td>14.30</td><td>+0.0034</td></tr>
+              <tr><td>Short-Memory (W=1, 3.2k)</td><td>23.00</td><td>16.70</td><td>17.81</td><td>19.17</td><td>+0.0275</td></tr>
+              <tr class="ours-row"><td>Full-Matched + W=6 (3.2k)</td><td>23.50</td><td><strong>17.45</strong></td><td>17.24</td><td>19.40</td><td><strong>+0.0320</strong></td></tr>
+              <tr class="ours-row"><td>OmniSpec-World (W=6, Final EMA)</td><td><strong>23.70</strong></td><td>17.43</td><td><strong>18.41</strong></td><td><strong>19.85</strong></td><td>+0.0292</td></tr>
+            </tbody>
+          </table>
+          <div class="caption-note">
+            Under AGC gain flicker (Table 3), OmniSpec-World attains top chunk-seam suppression (<em>R<sub>seam</sub></em> = 0.8932 &le; 1) and runner-up trajectory stability (<em>MMCI</em> = 2.302, <em>J<sub>&alpha;</sub></em> = 0.2192).
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.94rem;">Same-Hardware NVIDIA H100 Runtime &amp; GPU Budgets (Table 11)</h3>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Mode (480&times;640, bf16)</th>
+                <th>Params</th>
+                <th>Latency</th>
+                <th>FPS</th>
+                <th>VRAM</th>
+                <th>Min GPU</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Isolated Readout</td><td>9.52M</td><td>76.2 ms</td><td>13.13</td><td>0.95 GiB</td><td>&ge; 4 GB</td></tr>
+              <tr><td>Still (Clean Bypass)</td><td>2.52B + 9.5M</td><td>266.1 ms</td><td>3.76</td><td>8.75 GiB</td><td>12 GB</td></tr>
+              <tr><td>Still (Active Restore)</td><td>2.52B + 9.5M</td><td>269.0 ms</td><td>3.72</td><td>8.75 GiB</td><td>12 GB</td></tr>
+              <tr class="ours-row"><td>8-Frame Causal Video</td><td>2.52B + 9.5M</td><td>165.1 ms/f</td><td>6.06</td><td>13.39 GiB</td><td>16 GB</td></tr>
+            </tbody>
+          </table>
+          <div class="caption-note">
+            LoRA folding reduces the 20-block world DiT to 2.522B active parameters alongside the frozen 705.8M Wan2.2-VAE; full training reproduction fits on a single 24 GB GPU with cached priors.
+          </div>
+        </div>
+      </div>
+
+      <div class="scope-note">
+        <div>
+          <strong>Registered Sensor Inputs</strong>
+          Inference assumes spatially aligned visible and thermal pairs; uncalibrated stereo parallax requires prior geometric alignment.
+        </div>
+        <div>
+          <strong>Visual Estimation vs. Thermometry</strong>
+          Synthesized thermal outputs during blackouts provide visual continuity and tracking cues rather than radiometric temperature readings.
+        </div>
+        <div>
+          <strong>Open-Source Reproducibility</strong>
+          Released under Apache-2.0 with unit tests verifying zero future leakage, SHA-256 clean bypass identity, and full single-24 GB training reproduction.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CITATION -->
+  <section id="citation" class="alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">Citation</div>
+        <h2>BibTeX</h2>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
+<pre id="bibtex-content" style="margin:0;">@article{li2026omnispecworld,
+  title   = {World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation},
+  author  = {Li, Xilai and Zhu, Lei},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <img class="footer-logo" src="assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ) Logo" />
+      <div><strong>World Models for Visual Fusion (OmniSpec-World)</strong> &bull; Xilai Li &amp; Lei Zhu<sup>*</sup></div>
+      <div>The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, China</div>
+    </div>
+  </footer>
+
+  <!-- HIGH-RESOLUTION FIGURE LIGHTBOX -->
+  <div class="lightbox-modal" id="fig-lightbox" role="dialog" aria-modal="true" aria-label="High-Resolution Figure Preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">Close (Esc)</button>
+      </div>
+      <img id="lightbox-img" src="" alt="" />
+    </div>
+  </div>
+
+  <script src="assets/js/main.js?v=6"></script>
+</body>
+</html>

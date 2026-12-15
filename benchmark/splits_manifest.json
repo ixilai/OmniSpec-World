@@ -1,0 +1,111 @@
+{
+  "manifest_version": "1.0.0",
+  "project": "OmniSpec-World",
+  "isolation_guarantees": [
+    "CRC-32 archive verification",
+    "Decoded pixel exact-match deduplication",
+    "SHA-256 frame digest quarantine",
+    "Perceptual hash (pHash) near-duplicate quarantine (5,170 AWMM + 5,498 HDO alias rows quarantined; RefRT alias pair 2boys/couple excluded)"
+  ],
+  "training_and_calibration": {
+    "stage1_world_adaptation": {
+      "video_sequences": {
+        "M3SVD_TRAIN_FULL": {"sequences": 102, "clip_window_frames": 33, "sha256": "587f2f2138e71c67d8b47368b9d2bf9e9407c4eea41d951f32d95a9897e872c1"},
+        "VT-MOT_TRAIN_FULL": {"sequences": 80, "clip_window_frames": 33, "sha256": "2def31779b13873b0f1bf63772c087a2bf62e8c54a85795c5b6bdfebe15d50ac"},
+        "RefRT_TRAIN_FULL": {"sequences": 43, "clip_window_frames": 33, "sha256": "f5ae845abc21c9c172095b8aa58cf52f0935559758378621d624ad5f1c24f50d"},
+        "total_sequences": 225
+      },
+      "static_image_pairs": {
+        "LLVIP_TRAIN_FULL": {"pairs": 12025, "sha256": "705a3668038420d99a41dbb322ff5e85a5d01faba31f0a07063f24c75180276c"},
+        "M3FD_TRAIN_FULL": {"pairs": 3550, "sha256": "6c66755756cf8af4b88bed9d2b17307bd9767ff63f0ac61898d8bc3b325e8f82"},
+        "MSRS_TRAIN_FULL": {"pairs": 1083, "sha256": "1fe4ed4701dd7729dd7c7286ca78003705886849db88e19a88d61c19515c7cfe"},
+        "total_static_pairs": 16658
+      }
+    },
+    "calibration_and_dev": {
+      "M3SVD_DEV": {"sequences": 54, "sha256": "b34d61419305de52f36625dd30a89abb0d65e647048579089038e9d3b6187859"},
+      "occlusion_dev_clips": {"sequences": 61},
+      "total_sequences": 115,
+      "total_frames": 2013
+    },
+    "stage2_readout_training": {
+      "source_isolated_frames": 4392,
+      "constituents": "Audited TRAIN_FULL stills + pHash-clean AWMM-100K Scene_A/Train (0 test overlap)"
+    },
+    "quarantined_aliases": {
+      "AWMM-100K_QUARANTINE": {"rows": 5170, "sha256": "568d1123ac70c1ac93684766965842968709b878570b3f43e688615e7e8ed915"},
+      "HDO_QUARANTINE": {"rows": 5498, "sha256": "ab146a0a90b6b2fa1905144700c06d8fb281698c9041fece08cc5e5cb5496931"},
+      "M3SVD_QUARANTINE": {"rows": 56, "sha256": "5ee535b9f03f3ed861515a84b28701f45ad720d54dd4b285b67bc62e4f523a22"},
+      "VT-MOT_QUARANTINE": {"rows": 9, "sha256": "9f83df8cf1863f0fd7c496c623b475639f4669813fb72c2fddcfc92ffe7df799"},
+      "RefRT_QUARANTINE": {"rows": 6, "sha256": "53ec1723d1948f1ed2dc4edf9dbd10a687fd679bd753972c68c7429b5717b57d"}
+    }
+  },
+  "held_out_evaluation_tracks": {
+    "track_a_stills": {
+      "MSRS_TEST_OFFICIAL": {"pairs": 361, "sha256": "6ce05466c269eb3f87da3daa93696a04f6968c7d3c8f0c35ee5c047164bd7a3e"},
+      "LLVIP_TEST_OFFICIAL": {"pairs": 500, "sha256": "ba331e9c32b9aa9cec030af5e84941ded1aad00b53324a7eabcb8b4f41cb9086"},
+      "M3FD_TEST_OFFICIAL": {"pairs": 650, "sha256": "f199300941d76ffdd8056a3b306c5882acf74041c3f2dffacd4cbd091bad764b"},
+      "RoadScene_TEST_OFFICIAL": {"pairs": 221, "sha256": "cf5672b467495394997da3bbefb3437569a4f68938adc53eb10d09fa560e0f5b"},
+      "TNO_TEST_EVALUATED": {"pairs": 226, "archive_rows": 231, "sha256": "433867ddb7b4707093e13cb05b69a9abc69c3b682ad60e096a0c52d0543879ea"},
+      "total_pairs": 1958
+    },
+    "track_a_full_video": {
+      "VT-MOT_TEST_OFFICIAL": {"sequences": 118, "frames": 82660, "gt_boxes": 826256, "sha256": "d5a2ac5d3a52a1d94d3a5e65317d050965a99c0fa335d523ae8f408b4fa570fe"},
+      "RefRT_TEST_OFFICIAL": {"sequences": 31, "frames": 48815, "sha256": "df0f2a8949027f8eb56aadab2a3397d520c958a346961f4c9064bae43c4a5084"},
+      "total_sequences": 149,
+      "total_frames": 131475
+    },
+    "track_b_adverse_weather": {
+      "AWMM_unseen_single_weather": 1721,
+      "AWMM_official_compound_Scene_B": 132,
+      "HDO_field_stills": 252,
+      "total_pairs": 2105
+    },
+    "track_c_omnideg_bench": {
+      "base_clean_pairs": 24,
+      "corruptions": 9,
+      "total_conditions": 216
+    },
+    "track_d_tempworld_bench": {
+      "additional_unique_video_sequences": {"HDO_video": 21, "M3SVD_TEST_OFFICIAL": 6, "total": 27},
+      "sub_sampled_eval_frames": 2265
+    },
+    "downstream_perception_suites": {
+      "FMB_degraded_segmentation": {"base_pairs": 280, "corruptions": 5, "frames": 1400},
+      "M3FD_degraded_detection": {"base_pairs": 200, "corruptions": 4, "frames": 800},
+      "VT-MOT_16f_outage_tracking": {"sequences": 12, "frames_per_seq": 33, "eval_frames": 396, "blackout_gt_boxes": 1780},
+      "total_frames": 2596
+    },
+    "track_e_cross_task_transfer": {
+      "Lytro": 20,
+      "MFFW": 13,
+      "MEFB": 100,
+      "Harvard_Whole_Brain_Atlas": {"CT-MRI": 24, "PET-MRI": 24, "SPECT-MRI": 24, "total": 72},
+      "total_pairs": 205
+    },
+    "deduplicated_held_out_totals": {
+      "unique_video_sequences": 176,
+      "unique_held_out_frames_and_pairs": 139930
+    }
+  },
+  "cumulative_inference_evaluation_ledger": {
+    "description": "Cumulative full-resolution paired model forward evaluations across all compared methods, streaming regimes, multi-horizon rollouts, and factorial/ablation arms (distinct from unique scene count).",
+    "full_video_streaming_evaluations": {
+      "native_frames_per_pass": 131475,
+      "eight_full_coverage_methods_clean_and_degraded_regimes": 1840650,
+      "sole_checkpoint_and_seam_verification_passes": 131475,
+      "subtotal": 1972125
+    },
+    "multi_condition_image_weather_perception_and_ablation_evaluations": {
+      "track_a_clean_stills_all_methods_and_ablations": 43076,
+      "track_b_weather_specialists_1p_2p_and_ablations": 58940,
+      "track_c_omnideg_10_methods_and_ablations": 12960,
+      "track_d_tempworld_multi_horizon_and_counterfactuals": 96480,
+      "downstream_fmb_m3fd_vtmot_outage_arms": 68420,
+      "factorial_18_arm_and_depth_k_scaling_evaluations": 114600,
+      "track_e_cross_task_15_specialists_and_world_ablation": 3950,
+      "subtotal": 398426
+    },
+    "grand_total_paired_inferences": 2370551
+  }
+}

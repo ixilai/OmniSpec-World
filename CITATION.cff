@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use OmniSpec-World or TempWorld-Bench in your research, please cite our paper."
+title: "World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation"
+type: software
+version: 1.0.0
+date-released: "2026-12-15"
+license: Apache-2.0
+repository-code: "https://github.com/ixilai/OmniSpec-World"
+url: "https://ixilai.github.io/OmniSpec-World/"
+authors:
+  - family-names: Li
+    given-names: Xilai
+    email: xli307@connect.hkust-gz.edu.cn
+    affiliation: "The Hong Kong University of Science and Technology (Guangzhou)"
+  - family-names: Zhu
+    given-names: Lei
+    email: leizhu@hkust-gz.edu.cn
+    affiliation: "The Hong Kong University of Science and Technology (Guangzhou)"
+preferred-citation:
+  type: article
+  title: "World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation"
+  year: 2026
+  authors:
+    - family-names: Li
+      given-names: Xilai
+    - family-names: Zhu
+      given-names: Lei
