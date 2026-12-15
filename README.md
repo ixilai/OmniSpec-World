@@ -1,26 +1,116 @@
-# World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation (`OmniSpec-World`)
+<div align="center">
 
-[![Project Page](https://img.shields.io/badge/Project_Page-OmniSpec--World-2E6196)](https://ixilai.github.io/OmniSpec-World/)
-[![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+<img src="project-page/assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ)" height="46" />
 
-Official open-source implementation, **`TempWorld-Bench`** sensor-outage evaluation toolkit, and reproducibility suite for:
+# World Models for Visual Fusion
+### Persistent Scene Estimation under Sensor Degradation (`OmniSpec-World`)
 
-> **World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation**  
-> **Xilai Li**, **Lei Zhu\***  
-> *The Hong Kong University of Science and Technology (Guangzhou)*
+**Xilai Li**<sup>1</sup> &nbsp;&nbsp;&bull;&nbsp;&nbsp; **Lei Zhu**<sup>1,*</sup>
+
+<sup>1</sup> *The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, China*  
+`xli307@connect.hkust-gz.edu.cn` &nbsp;&bull;&nbsp; <sup>*</sup>Corresponding Author: `leizhu@hkust-gz.edu.cn`
+
+[![Project Page](https://img.shields.io/badge/Project_Page-OmniSpec--World-2E6196?style=for-the-badge&logo=githubpages&logoColor=white)](https://ixilai.github.io/OmniSpec-World/)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF_(22_Pages)-B34B54?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://ixilai.github.io/OmniSpec-World/assets/OmniSpec_World_arXiv.pdf)
+[![License](https://img.shields.io/badge/License-Apache_2.0-2E7D32?style=for-the-badge)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+
+<br />
+
+<img src="project-page/assets/figures/fig1_hero_cover_teaser.png" alt="Figure 1: Overview of OmniSpec-World" width="100%" />
+
+<p align="justify">
+<sub><strong>Figure 1. Overview of OmniSpec-World.</strong> A 2.54B-parameter causal scene world model for visual fusion. <em>Top:</em> world-model principles (Fault &ne; World, Causal Dynamics, Outage Imagination, Envelope Readout), scale &amp; verified gains orbiting a 12-regime multispectral world astrolabe. <em>Bottom:</em> daytime adverse-weather restoration, 35mm blind blackout cinema rollout, and perception &amp; cross-task transfer.</sub>
+</p>
+
+</div>
 
 ---
 
-## Overview
+## Abstract
 
-Real-world visible and thermal infrared cameras face asymmetric sensor noise, atmospheric scattering, mechanical FFC/NUC shutter blackouts, and Auto-Gain-Control (AGC) exposure pumping. Framewise appearance-blending networks conflate transient sensor faults with persistent physical scene structure (**`Fault != World`**).
+Visual fusion seeks to recover a coherent physical scene from complementary sensors for dependable open-world perception. Existing methods fuse raw observations directly, causing dynamic degradations and multi-frame blackouts to entangle transient sensor faults with scene structure. Because physical scenes evolve under continuous causal dynamics while corruptions fluctuate locally, modeling the underlying world state offers a natural way to decouple reliability from scene representation. From this perspective, we present **OmniSpec-World**, a visual fusion world model that reframes registered image and video fusion as persistent causal scene estimation. A 2.54B-parameter 3D block-causal world model pairs Continuous Noise-Bridged Diffusion Forcing (CN-BDF) with six-block latent memory, mapping per-sensor reliability into adaptive noise phases to track scene dynamics across videos and stills while predicting missing modalities across blind outages without future frames. Guided by this world state, a modality-asymmetric zero-phase cascade passes clean streams through an exact bypass and restores degraded streams by clearing local interference before global scattering and illumination recovery, followed by signed band-bounded detail readout within source envelopes. Across clean stills, compound corruptions, full-length videos, sensor blackouts, and downstream perception, one unified checkpoint delivers strong fidelity, outage recovery, and semantic utility, while its frozen world encoder with lightweight readouts transfers across multi-focus, multi-exposure, and medical imaging.
 
-**OmniSpec-World** formulates registered visual image and video fusion as **reliability-conditioned causal latent scene state estimation and missing-modality imagination**:
+---
+
+## World-Modeling Paradigm
+
+<div align="center">
+  <img src="project-page/assets/figures/fig1_world_teaser.png" alt="Figure 2: World-Modeling Paradigm" width="100%" />
+</div>
+<p align="justify">
+<sub><strong>Figure 2. World-Modeling Paradigm.</strong> Left: direct pixel blending loses moving targets during blind thermal blackouts (19.0 vs. 20.6 dB) and bakes storm particles into fused frames. Center: 2.54B causal world model with CN-BDF reliability phases and <em>W = 6</em> rollout memory. Right: unified VIS-IR and cross-task gains.</sub>
+</p>
+
+## Closed-Loop Architecture
+
+<div align="center">
+  <img src="project-page/assets/figures/fig1_omnispec_overview.png" alt="Figure 3: Symmetric Closed-Loop Architecture" width="100%" />
+</div>
+<p align="justify">
+<sub><strong>Figure 3. Closed-Loop Architecture of OmniSpec-World.</strong> Left: (1) Reliability Gate and (2) Modality Masking weight clean, degraded, or blackout latents against feedback world priors. Center: 2.54B Causal Scene World Model executes 3D DiT persistent estimation, blackout imagination, and <em>W = 6</em> memory feedback. Right: (3) Asymmetric Restore and (4) Bounded Fusion render halo-free RGB and flicker-free video.</sub>
+</p>
+
+**Three Coupled Core Mechanisms:**
 
 1. **Continuous Noise-Bridged Diffusion Forcing (`CN-BDF`) & $W{=}6$ Causal World Memory**: Adapts the 20-block prefix of `Wan2.2-TI2V-5B` (`2.541B` unmerged / `2.522B` merged active DiT parameters, `22.59M` trainable LoRA + CN-BDF weights) with an analytical zero-phase dead zone ($2\delta_t^m \le v_t^m \Rightarrow \phi_t^m = 0$) and a rolling six-block clean-endpoint KV cache.
 2. **Modality-Asymmetric Zero-Phase Restoration Cascade**: Routes uncorrupted streams through a SHA-256 bit-exact bypass ($\max |r_2^m - x_t^m| = 0.0$) while clearing localized particles, sensor noise, and fixed-pattern stripes prior to global atmospheric scattering and illumination recovery.
-3. **Signed Two-Scale Band-Bounded Readout**: Transfers dominant fine ($\mathcal{B}_1 = I - G$) and structural ($\mathcal{B}_2 = G - G^3$) details strictly within pointwise restored source envelopes ($|\tilde{b}_{t,j}| \le C_{t,j}$) to prevent synthetic gradient overshoot.
+3. **Signed Two-Scale Band-Bounded Readout**: Transfers dominant fine ($\mathcal{B}_1 = I - G$) and structural ($\mathcal{B}_2 = G - G^3$) details strictly within pointwise restored source envelopes ($|\tilde{b}_{t,j}| \le C_{t,j}$) to eliminate synthetic halo overshoot.
+
+---
+
+## Visual Results & World Outage Imagination
+
+<div align="center">
+  <img src="project-page/assets/figures/fig_v51_omnideg_qualitative.png" alt="Figure 4: Multi-Domain Qualitative Comparisons" width="100%" />
+</div>
+<p align="justify">
+<sub><strong>Figure 4. Asymmetric Qualitative Comparison Across Four Imaging Domains.</strong> (a) Headlight glare, joint sensor noise, and raindrops pairing eight 2&times;4 baseline ROI zooms against OmniSpec-World and pixel error maps. (b) Six-method MEF and night-as-day modulation. (c) Six-method PET-MRI and five-method MFF cross-task transfer.</sub>
+</p>
+
+<div align="center">
+  <img src="project-page/assets/figures/fig5_world_imagination_calibration.png" alt="Figure 5: Causal World Imagination and CN-BDF Calibration" width="100%" />
+</div>
+<p align="justify">
+<sub><strong>Figure 5. Causal World Imagination &amp; CN-BDF Calibration.</strong> (a) 16-frame blind outage timeline (<em>t = 9..24</em>), nighttime pedestrian blackout fusion &amp; blind thermal rollout, and full-frame VIS and dual-camera blackout imagination. (b) Six-block memory widens its blind rollout lead over <em>W = 1</em> up to +1.55 dB at <em>L = 20</em> frames. (c) Monotonic CN-BDF severity calibration (Spearman <em>&rho;<sub>max</sub> = 1.000</em>, zero companion bleed, 0.9813 IR AUROC).</sub>
+</p>
+
+<details>
+<summary><strong>Click to expand Extended Multi-Dataset Weather, Perception &amp; Scaling Plates (Figures 6&ndash;11)</strong></summary>
+<br />
+
+<img src="project-page/assets/figures/fig_app_extended_qualitative.png" alt="Figure 6: Extended Qualitative Comparisons" width="100%" />
+<p><sub><strong>Figure 6.</strong> Visible noise, thermal noise, low thermal contrast, MEFB (<code>Arno</code>), MFFW, and Harvard CT-MRI &amp; SPECT-MRI brain fusion.</sub></p>
+
+<img src="project-page/assets/figures/fig_app_multidataset_weather.png" alt="Figure 7: Multi-Dataset Adverse Weather and Smoke" width="100%" />
+<p><sub><strong>Figure 7.</strong> Multi-dataset adverse-weather, tactical-smoke, and motion-blur comparisons across TNO, MSRS, AWMM-100K, and HDO.</sub></p>
+
+<img src="project-page/assets/figures/fig_app_perception_multiscene.png" alt="Figure 8: Downstream Perception and Outage Comparisons" width="100%" />
+<p><sub><strong>Figure 8.</strong> Downstream M3FD YOLOX detection, FMB SegFormer-B0 segmentation, and M3SVD blind thermal blackout rollout.</sub></p>
+
+<img src="project-page/assets/figures/fig_app_scaling_mechanisms.png" alt="Figure 9: World-Model Scaling and Mechanisms" width="100%" />
+<p><sub><strong>Figure 9.</strong> 2.54B world-model depth scaling (<em>d = 20</em>), paired <em>W = 1 &rarr; 6</em> vector-shift plane, multi-horizon rollout curves, and clean vs. outage thermal plane.</sub></p>
+
+<img src="project-page/assets/figures/fig_app_149video_distribution.png" alt="Figure 10: Complete 149-Video Distribution" width="100%" />
+<p><sub><strong>Figure 10.</strong> Complete 149-video sole-checkpoint distribution across RefRT (31 sequences, 48,815 frames) and VT-MOT (118 sequences, 82,660 frames).</sub></p>
+
+<img src="project-page/assets/figures/fig_app_perception_closedloop.png" alt="Figure 11: Downstream Perception Synergy and Outage Tracking" width="100%" />
+<p><sub><strong>Figure 11.</strong> Degraded FMB segmentation matrix, four-way outage LPIPS distributions, and VT-MOT blackout tracking MOTA vs. LPIPS Pareto plane.</sub></p>
+
+</details>
+
+---
+
+## Key Audited Highlights
+
+| Evaluation Axis | Scope & Protocol | OmniSpec-World Highlight | Reference |
+| :--- | :--- | :--- | :--- |
+| **Clean & Weather Stills** | Track A (1,958 pairs) & Track B (AWMM-100K / HDO) | **`31.12 dB`** clean PSNR<sub>max</sub> (bit-exact bypass), **`0.1469`** weather *N<sub>abf</sub>* | Table 2 |
+| **Blind Compound Corruptions** | Track C OmniDeg-Bench (9 regimes) | **`25.36 dB`** blind PSNR<sub>max</sub>, **`506.6`** *Q<sub>CV</sub>* (beats Oracle Text-IF `544.4`) | Table 1 |
+| **Full-Length Causal Video** | 149 native RefRT & VT-MOT videos (131,475 frames) | **`0.1991`** clean MS2R, **`20.55 dB`** blind IR blackout, **`0.8932`** AGC *R<sub>seam</sub>* | Tables 3, 16 |
+| **16-Frame Outage Necessity** | IR, VIS & Dual-sensor 16-frame blackouts | **`+5.00 dB`** matched gain over No-World-Prior (`19.40` vs. `14.40 dB`; **`19.85 dB`** EMA) | Table 18 |
+| **Downstream Perception** | Frozen SegFormer-B0 (FMB), YOLOX (M3FD), VT-MOT | **`31.58%`** mIoU (`+8.45 pp` vs. VIS), **`0.3027`** AP@50, **`+0.3382`** blackout MOTA | Tables 4a, 17 |
+| **Efficiency & Hardware** | Synchronized NVIDIA H100 (`480 × 640`, `bf16`) | **`6.06 FPS`** 8-frame causal video (**`13.39 GiB`**); fits `12 GB` still / `16 GB` video GPUs | Table 11 |
 
 ---
 
@@ -28,6 +118,7 @@ Real-world visible and thermal infrared cameras face asymmetric sensor noise, at
 
 ```text
 OmniSpec-World/
+├── .github/workflows/        # Automated GitHub Pages deployment for project-page/
 ├── configs/                  # Stage-1 world, Stage-2 readout, still/video inference & TempWorld-Bench configs
 ├── omnispec_world/
 │   ├── models/               # CN-BDF, GPUReliabilityNet (96-D), Wan2.2-VAE thermal LoRA, CausalWorldDiT, Readout
@@ -39,7 +130,7 @@ OmniSpec-World/
 ├── scripts/                  # Weight download helper, CLI wrappers, and Table 1-4 / 18-19 reproduction scripts
 ├── tests/                    # 5 automated pytest suites (causality, bit-exact bypass, CN-BDF, KV cache, band bounds)
 ├── examples/                 # Sample registered VIS/IR pair and multi-frame thermal blackout sequence
-└── project-page/             # Interactive static project homepage & 1080p dynamic outage demonstration video
+└── project-page/             # Flagship static project homepage & high-resolution paper figures (Figures 1-11)
 ```
 
 ---
