@@ -951,10 +951,44 @@ footer {
 }
 
 /* ==========================================================================
-   8. Living Interactive Micro-Animations, Hover Physics, Loupe & CN-BDF Lab
+   8. Living Interactive Micro-Animations, Hover Physics, Prismatic Glow & CN-BDF Lab
    ========================================================================== */
 
-/* Topbar Right Group, Sliding Scroll-Spy Pill & Loupe Toggle */
+/* Ambient Cursor Aurora (Soft Spectral Glow Behind Gallery, Zero Obstruction) */
+.cursor-aurora {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  background: radial-gradient(
+    circle,
+    rgba(46, 97, 150, 0.075) 0%,
+    rgba(107, 88, 155, 0.045) 36%,
+    rgba(179, 75, 84, 0.02) 58%,
+    rgba(255, 255, 255, 0) 74%
+  );
+  transition: opacity 0.35s ease;
+  will-change: transform;
+}
+
+.cursor-aurora.active {
+  opacity: 1;
+}
+
+section,
+header,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Topbar Right Group & Sliding Scroll-Spy Pill */
 .nav-right {
   display: flex;
   align-items: center;
@@ -994,49 +1028,6 @@ footer {
     left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
-}
-
-.loupe-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.38rem;
-  padding: 0.3rem 0.72rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: #ffffff;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.loupe-toggle svg {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-}
-
-.loupe-toggle:hover {
-  border-color: var(--primary);
-  color: var(--primary-dark);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(46, 97, 150, 0.14);
-}
-
-.loupe-toggle.active {
-  background: linear-gradient(135deg, var(--primary-soft), #f5f2fc);
-  border-color: rgba(46, 97, 150, 0.45);
-  color: var(--primary-dark);
-  box-shadow: 0 4px 12px rgba(46, 97, 150, 0.12);
-}
-
-.loupe-toggle.boost {
-  background: linear-gradient(135deg, #f3effa, #faecef);
-  border-color: rgba(107, 88, 155, 0.55);
-  color: var(--accent);
 }
 
 /* Top Reading Progress Spectrum Beam */
@@ -1215,9 +1206,95 @@ footer {
   z-index: 1;
 }
 
+/* Prismatic Perimeter Border Glow + Weightless Float + Subtle Image Breathe (0% Pixel Occlusion!) */
+.card.fig-stage::after,
+.hero-plinth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.75px;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(46, 97, 150, 0.82),
+    rgba(107, 88, 155, 0.58) 38%,
+    rgba(179, 75, 84, 0.34) 64%,
+    transparent 82%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.3s ease;
+}
+
+.card.fig-stage:hover::after,
+.hero-plinth:hover::after {
+  opacity: 1;
+}
+
 .card.fig-stage:hover {
-  border-color: rgba(46, 97, 150, 0.45);
-  box-shadow: 0 22px 54px rgba(20, 51, 87, 0.13), 0 0 0 1px rgba(46, 97, 150, 0.12);
+  transform: translateY(-4px);
+  border-color: rgba(46, 97, 150, 0.32);
+  box-shadow: 0 26px 60px rgba(20, 51, 87, 0.135);
+}
+
+.hero-plinth:hover {
+  transform: translateY(-3px);
+  border-color: rgba(46, 97, 150, 0.34);
+  box-shadow: 0 34px 80px rgba(15, 32, 60, 0.145);
+}
+
+.card.fig-stage .figure-img,
+.hero-plinth .hero-teaser-img {
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+  will-change: transform;
+}
+
+.card.fig-stage:hover .figure-img {
+  transform: scale(1.009);
+}
+
+.hero-plinth:hover .hero-teaser-img {
+  transform: scale(1.006);
+}
+
+/* Flowing Signal-Beam Rail Behind 5-Stage Architecture Stepper */
+.arch-stepper {
+  position: relative;
+}
+
+.arch-stepper::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4%;
+  right: 4%;
+  height: 2.5px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(107, 88, 155, 0.18) 0%,
+    rgba(46, 97, 150, 0.65) 35%,
+    rgba(179, 75, 84, 0.55) 65%,
+    rgba(107, 88, 155, 0.18) 100%
+  );
+  background-size: 220% 100%;
+  animation: signalFlowBeam 3.2s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.arch-stepper .arch-step-btn {
+  z-index: 1;
+}
+
+@keyframes signalFlowBeam {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .card.fig-stage:hover .fig-zoom-hint,
@@ -1566,94 +1643,28 @@ footer {
   transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
 }
 
-/* --------------------------------------------------------------------------
-   Optical Inspection Loupe (2.6x / 4.0x Glass Magnifier on Figure Hover)
-   -------------------------------------------------------------------------- */
-.optical-loupe {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 212px;
-  height: 212px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 950;
-  opacity: 0;
-  transform: translate3d(-999px, -999px, 0) scale(0.72);
-  background-color: #ffffff;
-  background-repeat: no-repeat;
-  border: 2.5px solid #2e6196;
-  box-shadow:
-    0 22px 54px rgba(15, 23, 42, 0.34),
-    0 0 0 3px rgba(255, 255, 255, 0.92),
-    inset 0 0 18px rgba(46, 97, 150, 0.16);
-  transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, background-position;
+/* Lightbox Gallery Spring Entrance, Next/Prev Controls & On-Demand Click-to-2x Pan-Zoom */
+.lightbox-stage {
+  overflow: hidden;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 90vw;
+  max-height: 78vh;
 }
 
-.optical-loupe.visible {
-  opacity: 1;
+.lightbox-stage img {
+  cursor: zoom-in;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
 }
 
-.optical-loupe::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 42%);
-  pointer-events: none;
+.lightbox-stage.zoomed img {
+  cursor: zoom-out;
+  transform: scale(2.05);
 }
 
-.optical-loupe-crosshair {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 14px;
-  height: 14px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.optical-loupe-crosshair::before,
-.optical-loupe-crosshair::after {
-  content: "";
-  position: absolute;
-  background: rgba(46, 97, 150, 0.65);
-  box-shadow: 0 0 2px rgba(255, 255, 255, 0.95);
-}
-
-.optical-loupe-crosshair::before {
-  left: 50%;
-  top: 0;
-  width: 1px;
-  height: 100%;
-  transform: translateX(-50%);
-}
-
-.optical-loupe-crosshair::after {
-  top: 50%;
-  left: 0;
-  height: 1px;
-  width: 100%;
-  transform: translateY(-50%);
-}
-
-.optical-loupe-hud {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  padding: 0.12rem 0.48rem;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.78);
-  color: #ffffff;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  backdrop-filter: blur(4px);
-}
-
-/* Lightbox Gallery Spring Entrance & Next/Prev Controls */
 .lightbox-modal {
   opacity: 0;
   transition: opacity 0.22s ease;
@@ -1741,7 +1752,8 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .hero-orbit-bg svg,
   .hero-title,
-  .cnbdf-dot {
+  .cnbdf-dot,
+  .arch-stepper::before {
     animation: none !important;
   }
   .reveal-ready {
@@ -1772,15 +1784,11 @@ footer {
     gap: 0.45rem;
   }
   .nav-links {
-    gap: 0.18rem;
+    gap: 0.35rem;
   }
   .nav-links a {
-    font-size: 0.76rem;
-    padding: 0.22rem 0.38rem;
-  }
-  .loupe-toggle {
-    padding: 0.22rem 0.52rem;
-    font-size: 0.7rem;
+    font-size: 0.8rem;
+    padding: 0.24rem 0.46rem;
   }
 }
 
@@ -1791,6 +1799,9 @@ footer {
   }
   .arch-stepper {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .arch-stepper::before {
+    display: none;
   }
   .arch-detail-card,
   .cnbdf-body,
@@ -1808,8 +1819,7 @@ footer {
   .cnbdf-readouts {
     grid-template-columns: 1fr;
   }
-  .nav-links,
-  .loupe-toggle {
+  .nav-links {
     display: none;
   }
   .hero-crest-row {

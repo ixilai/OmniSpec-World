@@ -410,104 +410,50 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ========================================================================
-  // 5. OPTICAL INSPECTION LOUPE (Live Glass Magnifier on Figure Hover!)
+  // 5. AMBIENT GALLERY CURSOR AURORA (Soft Spectral Glow Behind Cards)
   // ========================================================================
-  const loupeEl = document.getElementById("optical-loupe");
-  const loupeHud = document.getElementById("optical-loupe-hud");
-  const loupeToggleBtn = document.getElementById("loupe-toggle");
-  const loupeToggleLabel = document.getElementById("loupe-toggle-label");
+  const cursorAurora = document.getElementById("cursor-aurora");
   const zoomableImgs = Array.from(document.querySelectorAll(".zoomable-fig"));
 
-  const LOUPE_MODES = [
-    { enabled: true,  zoom: 2.6, label: "Loupe 2.6×", cls: "active" },
-    { enabled: true,  zoom: 4.0, label: "Loupe 4.0×", cls: "active boost" },
-    { enabled: false, zoom: 2.6, label: "Loupe OFF",  cls: "" }
-  ];
-  let loupeModeIdx = isFinePointer ? 0 : 2;
-  let activeLoupeImg = null;
-  const LOUPE_SIZE = 212;
-  const LOUPE_HALF = LOUPE_SIZE / 2;
+  if (cursorAurora && isFinePointer && !prefersReduced) {
+    let targetX = -999;
+    let targetY = -999;
+    let curX = -999;
+    let curY = -999;
+    let auroraVisible = false;
 
-  function syncLoupeButton() {
-    if (!loupeToggleBtn) return;
-    const m = LOUPE_MODES[loupeModeIdx];
-    loupeToggleBtn.className = `loupe-toggle ${m.cls}`.trim();
-    if (loupeToggleLabel) loupeToggleLabel.textContent = m.label;
-    if (!m.enabled && loupeEl) {
-      loupeEl.classList.remove("visible");
-      loupeEl.style.transform = "translate3d(-999px, -999px, 0) scale(0.72)";
-      activeLoupeImg = null;
+    window.addEventListener("mousemove", (e) => {
+      targetX = e.clientX - 260;
+      targetY = e.clientY - 260;
+      if (!auroraVisible) {
+        curX = targetX;
+        curY = targetY;
+        auroraVisible = true;
+        cursorAurora.classList.add("active");
+      }
+    }, { passive: true });
+
+    document.addEventListener("mouseleave", () => {
+      auroraVisible = false;
+      cursorAurora.classList.remove("active");
+    });
+
+    function tickAurora() {
+      if (auroraVisible) {
+        curX += (targetX - curX) * 0.12;
+        curY += (targetY - curY) * 0.12;
+        cursorAurora.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+      }
+      requestAnimationFrame(tickAurora);
     }
-  }
-  syncLoupeButton();
-
-  if (loupeToggleBtn) {
-    loupeToggleBtn.addEventListener("click", () => {
-      loupeModeIdx = (loupeModeIdx + 1) % LOUPE_MODES.length;
-      syncLoupeButton();
-    });
-  }
-
-  function hideLoupe() {
-    if (!loupeEl) return;
-    loupeEl.classList.remove("visible");
-    activeLoupeImg = null;
-  }
-
-  if (loupeEl && isFinePointer) {
-    zoomableImgs.forEach((img) => {
-      img.addEventListener("mouseenter", () => {
-        const m = LOUPE_MODES[loupeModeIdx];
-        if (!m.enabled) return;
-        activeLoupeImg = img;
-        loupeEl.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-        if (loupeHud) loupeHud.textContent = `${m.zoom.toFixed(1)}×`;
-      });
-
-      img.addEventListener("mousemove", (e) => {
-        const m = LOUPE_MODES[loupeModeIdx];
-        if (!m.enabled) {
-          hideLoupe();
-          return;
-        }
-        const rect = img.getBoundingClientRect();
-        const relX = e.clientX - rect.left;
-        const relY = e.clientY - rect.top;
-        if (relX < 0 || relY < 0 || relX > rect.width || relY > rect.height) {
-          hideLoupe();
-          return;
-        }
-        if (activeLoupeImg !== img) {
-          activeLoupeImg = img;
-          loupeEl.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-        }
-        if (loupeHud) loupeHud.textContent = `${m.zoom.toFixed(1)}×`;
-
-        const bgW = rect.width * m.zoom;
-        const bgH = rect.height * m.zoom;
-        const bgX = LOUPE_HALF - relX * m.zoom;
-        const bgY = LOUPE_HALF - relY * m.zoom;
-
-        // Keep lens comfortably inside viewport bounds
-        const lx = Math.max(10, Math.min(window.innerWidth - LOUPE_SIZE - 10, e.clientX - LOUPE_HALF));
-        const ly = Math.max(10, Math.min(window.innerHeight - LOUPE_SIZE - 10, e.clientY - LOUPE_HALF));
-
-        loupeEl.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
-        loupeEl.style.backgroundPosition = `${bgX.toFixed(1)}px ${bgY.toFixed(1)}px`;
-        loupeEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) scale(1)`;
-        loupeEl.classList.add("visible");
-      });
-
-      img.addEventListener("mouseleave", hideLoupe);
-    });
-
-    window.addEventListener("scroll", hideLoupe, { passive: true });
+    requestAnimationFrame(tickAurora);
   }
 
   // ========================================================================
-  // 6. HIGH-RESOLUTION FIGURE LIGHTBOX GALLERY (Keyboard ← / → + Esc)
+  // 6. HIGH-RESOLUTION FIGURE LIGHTBOX GALLERY (Keyboard ←/→ + Click 2x Zoom)
   // ========================================================================
   const lbModal = document.getElementById("fig-lightbox");
+  const lbStage = document.getElementById("lightbox-stage");
   const lbImg = document.getElementById("lightbox-img");
   const lbCap = document.getElementById("lightbox-caption");
   const lbCounter = document.getElementById("lightbox-counter");
@@ -516,9 +462,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const lbNext = document.getElementById("lightbox-next");
   let activeGalleryIdx = 0;
 
+  function resetLightboxZoom() {
+    if (lbStage) lbStage.classList.remove("zoomed");
+    if (lbImg) lbImg.style.transformOrigin = "center center";
+  }
+
   function openLightboxAt(idx) {
     if (!lbModal || !lbImg || zoomableImgs.length === 0) return;
-    hideLoupe();
+    resetLightboxZoom();
     activeGalleryIdx = (idx + zoomableImgs.length) % zoomableImgs.length;
     const img = zoomableImgs[activeGalleryIdx];
     lbImg.src = img.currentSrc || img.src;
@@ -529,7 +480,26 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closeLightbox() {
+    resetLightboxZoom();
     if (lbModal) lbModal.classList.remove("open");
+  }
+
+  if (lbImg && lbStage) {
+    lbImg.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rect = lbImg.getBoundingClientRect();
+      const ox = (((e.clientX - rect.left) / Math.max(1, rect.width)) * 100).toFixed(1);
+      const oy = (((e.clientY - rect.top) / Math.max(1, rect.height)) * 100).toFixed(1);
+      lbImg.style.transformOrigin = `${ox}% ${oy}%`;
+      lbStage.classList.toggle("zoomed");
+    });
+    lbStage.addEventListener("mousemove", (e) => {
+      if (!lbStage.classList.contains("zoomed")) return;
+      const rect = lbStage.getBoundingClientRect();
+      const ox = (((e.clientX - rect.left) / Math.max(1, rect.width)) * 100).toFixed(1);
+      const oy = (((e.clientY - rect.top) / Math.max(1, rect.height)) * 100).toFixed(1);
+      lbImg.style.transformOrigin = `${ox}% ${oy}%`;
+    });
   }
 
   zoomableImgs.forEach((img, idx) => {
