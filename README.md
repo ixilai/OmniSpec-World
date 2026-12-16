@@ -10,8 +10,9 @@
 <sup>1</sup> *The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, China*  
 `xli307@connect.hkust-gz.edu.cn` &nbsp;&bull;&nbsp; <sup>*</sup>Corresponding Author: `leizhu@hkust-gz.edu.cn`
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.24587-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.24587)
 [![Project Page](https://img.shields.io/badge/Project_Page-OmniSpec--World-2E6196?style=for-the-badge&logo=githubpages&logoColor=white)](https://ixilai.github.io/OmniSpec-World/)
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF_(22_Pages)-B34B54?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://ixilai.github.io/OmniSpec-World/assets/OmniSpec_World_arXiv.pdf)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF_(22_Pages)-6B589B?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://arxiv.org/pdf/2612.24587)
 [![License](https://img.shields.io/badge/License-Apache_2.0-2E7D32?style=for-the-badge)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 
@@ -229,12 +230,18 @@ Full metric specifications (including unified chunk-boundary jump ratio *R*<sub>
 
 ## Citation
 
+If you find **OmniSpec-World** or **TempWorld-Bench** useful in your research, please cite our [arXiv paper](https://arxiv.org/abs/2612.24587):
+
 ```bibtex
 @article{li2026omnispecworld,
-  title   = {World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation},
-  author  = {Li, Xilai and Zhu, Lei},
-  journal = {arXiv preprint},
-  year    = {2026}
+  title         = {World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation},
+  author        = {Li, Xilai and Zhu, Lei},
+  journal       = {arXiv preprint arXiv:2612.24587},
+  year          = {2026},
+  eprint        = {2612.24587},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.24587}
 }
 ```
 

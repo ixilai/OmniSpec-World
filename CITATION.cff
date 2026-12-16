@@ -3,10 +3,14 @@ message: "If you use OmniSpec-World or TempWorld-Bench in your research, please 
 title: "World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation"
 type: software
 version: 1.0.0
-date-released: "2026-12-15"
+date-released: "2026-12-16"
 license: Apache-2.0
 repository-code: "https://github.com/ixilai/OmniSpec-World"
 url: "https://ixilai.github.io/OmniSpec-World/"
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.24587"
+    description: "arXiv preprint (arXiv:2612.24587)"
 authors:
   - family-names: Li
     given-names: Xilai
@@ -19,7 +23,13 @@ authors:
 preferred-citation:
   type: article
   title: "World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation"
+  journal: "arXiv preprint arXiv:2612.24587"
   year: 2026
+  url: "https://arxiv.org/abs/2612.24587"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.24587"
+      description: "arXiv identifier"
   authors:
     - family-names: Li
       given-names: Xilai

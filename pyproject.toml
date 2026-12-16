@@ -14,6 +14,11 @@ authors = [
   {name = "Lei Zhu", email = "leizhu@hkust-gz.edu.cn"}
 ]
 keywords = ["visual-fusion", "world-model", "infrared-visible-fusion", "video-fusion", "causal-diffusion"]
+
+[project.urls]
+Homepage = "https://ixilai.github.io/OmniSpec-World/"
+Repository = "https://github.com/ixilai/OmniSpec-World"
+Paper = "https://arxiv.org/abs/2612.24587"
 dependencies = [
   "numpy>=1.24",
   "torch>=2.2",

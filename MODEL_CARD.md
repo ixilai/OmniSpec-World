@@ -3,6 +3,8 @@
 ## 1. Model Summary
 
 - **Model Name**: `OmniSpec-World` (*World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation*)
+- **Paper**: [arXiv:2612.24587](https://arxiv.org/abs/2612.24587) ([PDF](https://arxiv.org/pdf/2612.24587))
+- **Project Page**: [https://ixilai.github.io/OmniSpec-World/](https://ixilai.github.io/OmniSpec-World/)
 - **Developers**: Xilai Li and Lei Zhu, The Hong Kong University of Science and Technology (Guangzhou)
 - **License**: Apache-2.0 (aligned with upstream `Wan-AI/Wan2.2-TI2V-5B` Apache-2.0 license)
 - **Release Strategy**: **Scheme B (Clean Proprietary Adapter & Readout Release)** — distributes ~130 MB of `OmniSpec-World` adapters, reliability estimator, and two-stage EMA readout weights alongside automated loading of the official `Wan-AI/Wan2.2-TI2V-5B` base model without redistributing multi-gigabyte third-party weights inside Git history.
