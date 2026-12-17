@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 import torch
 
+from omnispec_world.checkpoint import load_readout_weights
 from omnispec_world.streaming.causal_runner import CausalStreamingRunner
 
 
@@ -43,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=str, required=True, help="Output directory for fused frames")
     parser.add_argument("--chunk-size", type=int, default=8, help="Causal temporal chunk size (default: 8)")
     parser.add_argument("--window", type=int, default=6, help="Rolling clean-endpoint KV memory window W (default: 6)")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Path to released readout safetensors checkpoint")
     parser.add_argument("--compact-test", action="store_true", help="Use compact architecture mode for CPU smoke tests")
     parser.add_argument("--device", type=str, default="auto")
     args = parser.parse_args(argv)
@@ -51,6 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     runner = CausalStreamingRunner.build_compact_test_pipeline(
         window=args.window, chunk_size=args.chunk_size
     ).to(device)
+    if args.checkpoint is not None and not args.compact_test:
+        readout, _ = load_readout_weights(args.checkpoint, device=device)
+        runner.readout = readout
     vis_seq, ir_seq, stems = _load_frame_sequence(Path(args.visible_dir), Path(args.infrared_dir), device)
     out = runner.infer_video(vis_seq, ir_seq)
     out_dir = Path(args.output_dir)

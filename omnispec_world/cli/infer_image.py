@@ -9,6 +9,7 @@ from PIL import Image
 import torch
 import yaml
 
+from omnispec_world.checkpoint import load_readout_weights, load_state_dict_file
 from omnispec_world.models.readout import OmniSpecWorldReadout
 from omnispec_world.streaming.causal_runner import CausalStreamingRunner
 
@@ -39,13 +40,11 @@ def _build_runner(args) -> tuple[CausalStreamingRunner, torch.device]:
     if args.compact_test or args.checkpoint is None:
         runner = CausalStreamingRunner.build_compact_test_pipeline(window=6, chunk_size=8).to(device)
         if args.checkpoint is not None and Path(args.checkpoint).exists():
-            state = torch.load(args.checkpoint, map_location=device)
+            state, _ = load_state_dict_file(args.checkpoint, device=device)
             runner.readout.load_state_dict(state, strict=False)
         return runner, device
 
-    ckpt = torch.load(args.checkpoint, map_location=device)
-    readout = OmniSpecWorldReadout().to(device).eval()
-    readout.load_state_dict(ckpt["readout"] if "readout" in ckpt else ckpt, strict=False)
+    readout, _ = load_readout_weights(args.checkpoint, device=device)
     runner = CausalStreamingRunner.build_compact_test_pipeline(window=6, chunk_size=8).to(device)
     runner.readout = readout
     return runner, device

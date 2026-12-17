@@ -5,22 +5,34 @@
 - **Model Name**: `OmniSpec-World` (*World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation*)
 - **Paper**: [arXiv:2612.24587](https://arxiv.org/abs/2612.24587) ([PDF](https://arxiv.org/pdf/2612.24587))
 - **Project Page**: [https://ixilai.github.io/OmniSpec-World/](https://ixilai.github.io/OmniSpec-World/)
+- **Weights Release (`v1.0.0`)**: [GitHub Release v1.0.0](https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0)
 - **Developers**: Xilai Li and Lei Zhu, The Hong Kong University of Science and Technology (Guangzhou)
 - **License**: Apache-2.0 (aligned with upstream `Wan-AI/Wan2.2-TI2V-5B` Apache-2.0 license)
-- **Release Strategy**: **Scheme B (Clean Proprietary Adapter & Readout Release)** — distributes ~130 MB of `OmniSpec-World` adapters, reliability estimator, and two-stage EMA readout weights alongside automated loading of the official `Wan-AI/Wan2.2-TI2V-5B` base model without redistributing multi-gigabyte third-party weights inside Git history.
+- **Release Strategy**: **Clean Proprietary Adapter & Readout Release (Scheme B)** — distributes all **6** bit-exact experimental `.safetensors` checkpoints (`147.1 MiB` / `154.2 MB` total) via GitHub Release `v1.0.0` paired with automated fetching of the official Apache-2.0 `Wan-AI/Wan2.2-TI2V-5B` base model. Every tensor is verified bit-identical (`torch.equal`) to the locked evaluation checkpoints that generated all tables and figures in `arXiv:2612.24587`.
 
-## 2. Parameter Breakdown & Checkpoint Inventory
+## 2. Verified Release Artifacts & SHA-256 Checksums (`v1.0.0`)
 
-| Component | Unmerged Params | Active Inference Params | Role & Release Artifact |
+All six artifacts plus [`SHA256SUMS.txt`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/SHA256SUMS.txt) are hosted at [`https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0`](https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0):
+
+| Artifact (`.safetensors`) | Size | Tensors | Parameters | Loader API (`omnispec_world`) | Released SHA-256 |
+|---|---:|---:|---:|---|---|
+| [`omnispec_world_w6_cnbdf_lora_3200.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_world_w6_cnbdf_lora_3200.safetensors) | `86.2 MiB` | `256` | `22,596,256` (`22.59M` LoRA/AdaLN + calibrated `bridge.coef`, `v_data`, `v_bridge`) | `load_world_adapters` | `10042e097efb075f70fa56a000889f8024729bbad16681b82745dbd998533ea4` |
+| [`omnispec_thermal_vae_lora_2000.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_thermal_vae_lora_2000.safetensors) | `4.3 MiB` | `52` | `1,115,920` (rank-4 causal thermal `Conv3d` VAE encoder LoRA) | `load_thermal_vae_lora` | `4352fe5ddfcb1cac519fb0e52a3052755946439eca54ee360dc5895a6bfd781f` |
+| [`omnispec_reliability_v3_temporal.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_reliability_v3_temporal.safetensors) | `969 KiB` | `95` | `245,878` (8-member calibrated temporal `GPUReliabilityNet` ensemble + ridge projector) | `load_temporal_reliability` (`strict=True`) | `2215584b6567be854275d4ad6ad55b00ae02aaef24bc260d3ee65776119bb337` |
+| [`omnispec_energy_v4_still.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_energy_v4_still.safetensors) | `420 KiB` | `31` | `106,874` (`SpatialSingleFrameEnergyV4` 6-mechanism gate + `_variance`) | `load_still_energy_v4` (`strict=True`) | `12a64436ff22cc4255abda5a954c3fb0f87f6720539a0aa2671bd2513e335fe4` |
+| [`omnispec_world_readout_ema_2400.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_world_readout_ema_2400.safetensors) | `36.4 MiB` | `701` | `9,515,461` (`9.484M` A1/A2 cascade + `0.031M` signed band readout) | `load_readout_weights` (`strict=True`) | `0fee75c3a091c4e705a4cd604b1ce8e6c5fb0b3005b0fcc0764b03a72648aa07` |
+| [`omnispec_crosstask_readouts_track_e.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_crosstask_readouts_track_e.safetensors) | `18.9 MiB` | `253` | `4,942,768` (Track E MFF + MEF + Medical CT/PET/SPECT-MRI heads) | `load_crosstask_readouts` (`strict=True`) | `e9e024b6c7cd9ed69f46c2975ee179e6cce42bfc3175ef7ea7785146086a55a0` |
+
+### Upstream Base Backbone (Auto-Downloaded by `scripts/download_weights.sh`)
+
+| Component | Unmerged Params | Active Inference Params | Upstream Source |
 |---|---:|---:|---|
-| `Wan2.2-TI2V` 20-Block Prefix (`0..19`) | `2,518,260,736` | `2,521,846,656` (LoRA folded) | Official upstream `Wan-AI/Wan2.2-TI2V-5B` (`bf16`) |
-| Stage-1 Rank-16 LoRA + CN-BDF AdaLN | `22,591,360` (`19.01M` LoRA + `3.59M` AdaLN) | Folded into `2.522B` DiT | `omnispec_world_w6_cnbdf_lora_3200.safetensors` |
-| Shared Frozen `Wan2.2-VAE` (48-ch) | `705,804,588` | `705,804,588` | Official upstream `Wan2.2-VAE` + rank-4 thermal `Conv3d` LoRA |
-| `GPUReliabilityNet` + Ridge Projector | `15,180` | `15,180` | `omnispec_reliability_v3_calibrated.safetensors` |
-| Stage-2 Restoration Cascade + Band Readout | `9,515,461` (`9.484M` A1/A2 + `0.031M` Band) | `9,515,461` | `omnispec_world_readout_ema_2400.safetensors` |
+| `Wan2.2-TI2V` 20-Block Prefix (`0..19`) | `2,518,260,736` | `2,521,846,656` (LoRA folded) | Official `Wan-AI/Wan2.2-TI2V-5B` (`bf16`, Apache-2.0) |
+| Shared Frozen `Wan2.2-VAE` (48-ch) | `705,804,588` | `705,804,588` | Official `Wan-AI/Wan2.2-TI2V-5B` + `omnispec_thermal_vae_lora_2000.safetensors` |
 
-- **Primary Unified VIS-IR Checkpoint**: One frozen `OmniSpec-World` checkpoint (`omnispec_world_w6_cnbdf_lora_3200` + `omnispec_world_readout_ema_2400`) produces all results across **Tracks A, B, C, D** and **downstream FMB / M3FD / VT-MOT perception**.
-- **Track E Cross-Task Readouts**: Uses the same shared frozen 2.54B world encoder paired with lightweight task-conditioned readout heads (`omnispec_readout_{mff,mef,mif}.safetensors`).
+- **Primary Unified VIS-IR Checkpoint**: One frozen `OmniSpec-World` checkpoint (`omnispec_world_w6_cnbdf_lora_3200.safetensors` + `omnispec_thermal_vae_lora_2000.safetensors` + `omnispec_reliability_v3_temporal.safetensors` / `omnispec_energy_v4_still.safetensors` + `omnispec_world_readout_ema_2400.safetensors`) produces all results across **Tracks A, B, C, D** and **downstream FMB / M3FD / VT-MOT perception**.
+- **Track E Cross-Task Readouts**: `omnispec_crosstask_readouts_track_e.safetensors` bundles the exact locked MFF (Lytro / MFFW), MEF (MEFB / SICE), and Medical (Harvard CT/PET/SPECT-MRI) heads evaluated in the Track E appendix tables.
+- **Provenance Metadata**: Every `.safetensors` header embeds `paper="arXiv:2612.24587"`, `license="Apache-2.0"`, and the full SHA-256 digest(s) of the original locked `.pt`/`.npz` training artifacts.
 
 ## 3. Input and Output Specifications
 

@@ -250,3 +250,87 @@ class GPUReliabilityNet(nn.Module):
             "mechanism_probs": mech_probs,
             "ego_motion": ego,
         }
+
+
+class TemporalReliabilityMember(nn.Module):
+    """Single member of the calibrated 8-member temporal reliability ensemble."""
+
+    def __init__(self, in_features: int = 277):
+        super().__init__()
+        self.innovation = nn.Sequential(
+            nn.Conv2d(8, 16, 3, padding=1),
+            nn.SiLU(),
+            nn.Conv2d(16, 16, 3, padding=1),
+            nn.SiLU(),
+        )
+        self.register_buffer(
+            "quantiles", torch.tensor([0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.99])
+        )
+        self.classifier = nn.Sequential(
+            nn.Linear(in_features, 96),
+            nn.LayerNorm(96),
+            nn.SiLU(),
+            nn.Linear(96, 3),
+        )
+
+    def forward(self, physical_norm: torch.Tensor, fields: torch.Tensor) -> torch.Tensor:
+        views = []
+        for z in (fields, F.avg_pool2d(fields, 2)):
+            h = self.innovation(z)
+            views.extend([h.mean((-2, -1)), h.amax((-2, -1))])
+        cat = torch.cat([physical_norm, *views], dim=1)
+        return self.classifier(cat)
+
+
+class CalibratedRidgeProjector(nn.Module):
+    """Calibrated quadratic ridge projector mapping 15-D normalized reliability summary -> delta >= 0."""
+
+    def __init__(self, feature_dim: int = 15):
+        super().__init__()
+        self.register_buffer("mean", torch.zeros(feature_dim))
+        self.register_buffer("scale", torch.ones(feature_dim))
+        self.register_buffer("coef", torch.zeros(1 + 3 * feature_dim, 2))
+
+    def forward(self, x15: torch.Tensor) -> torch.Tensor:
+        z = ((x15.float() - self.mean) / self.scale.clamp_min(1e-6)).clamp(-10.0, 10.0)
+        ones = torch.ones((z.shape[0], 1), device=z.device, dtype=z.dtype)
+        basis = torch.cat([ones, z, z.abs(), z.square()], dim=1)
+        return (basis @ self.coef).clamp_min(0.0)
+
+
+class CalibratedTemporalReliabilityEnsemble(nn.Module):
+    """Released 8-member calibrated temporal reliability ensemble + ridge projector (95 tensors).
+
+    Matches ``omnispec_reliability_v3_temporal.safetensors`` (245,878 params) with ``strict=True``.
+    """
+
+    def __init__(
+        self,
+        num_members: int = 8,
+        physical_dim: int = 213,
+        in_features: int = 277,
+        ridge_dim: int = 15,
+    ):
+        super().__init__()
+        self.ensemble = nn.ModuleList(
+            TemporalReliabilityMember(in_features=in_features) for _ in range(num_members)
+        )
+        self.register_buffer("input_mean", torch.zeros(physical_dim))
+        self.register_buffer("input_scale", torch.ones(physical_dim))
+        self.register_buffer("temperature", torch.tensor(1.0))
+        self.register_buffer("threshold", torch.tensor(0.0))
+        self.ridge = CalibratedRidgeProjector(feature_dim=ridge_dim)
+
+    def forward(self, physical_213: torch.Tensor, fields_8ch: torch.Tensor) -> dict[str, torch.Tensor]:
+        normed = ((physical_213.float() - self.input_mean) / self.input_scale.clamp_min(1e-6)).clamp(-12.0, 12.0)
+        member_logits = torch.stack([m(normed, fields_8ch.float()) for m in self.ensemble], dim=0)
+        mean_logits = member_logits.mean(dim=0) / self.temperature.clamp_min(1e-4)
+        probs = torch.softmax(mean_logits, dim=-1)
+        sensor_logits = mean_logits[:, 1:3] - mean_logits[:, 0:1]
+        return {
+            "state_logits": mean_logits,
+            "state_probs": probs,
+            "sensor_logits": sensor_logits,
+            "member_logits": member_logits,
+            "active_mask": (probs[:, 1:3] > self.threshold),
+        }
