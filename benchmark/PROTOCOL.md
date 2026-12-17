@@ -7,7 +7,7 @@
 
 ## 1. Unified Evaluation Metric Specification
 
-All spatial metrics evaluate decoded native-resolution luminance $y \in [0, 1]$ (`0.299 R + 0.587 G + 0.114 B` for RGB outputs) after stripping any method-specific padding back to the original sensor grid.
+All spatial metrics evaluate decoded native-resolution luminance $y \in [0, 1]$ (`0.299 R + 0.587 G + 0.114 B` for RGB outputs) after stripping any method-specific padding back to the original sensor grid. Tracks A–D (VIS-IR) use `omnispec_world.metrics.score_image_pair` (base-2 MI bits and mean two-source VIF), whereas Track E (MFF / MEF / Medical) uses `omnispec_world.metrics.score_crosstask_pair` (CDDFuse / MFF / MEF specialist protocol with natural-log MI, summed VIF, 7×7 box SSIM, and Yang $Q_{\mathrm{Y}}$).
 
 | Metric | Category | Range | Direction | External Net / Flow | Definition & Aggregation |
 |---|---|---|---:|---|---|

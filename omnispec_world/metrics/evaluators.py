@@ -356,3 +356,172 @@ def compute_calibration_metrics(scores: np.ndarray, labels: np.ndarray, n_bins: 
         if mask.any():
             ece += float(mask.mean()) * abs(float(s[mask].mean() - y[mask].mean()))
     return {"auroc": auroc, "brier": brier, "ece": float(ece)}
+
+
+def _convolve2d_valid(img: np.ndarray, kernel: np.ndarray) -> np.ndarray:
+    kh, kw = kernel.shape
+    out = cv2.filter2D(img.astype(np.float64), cv2.CV_64F, kernel[::-1, ::-1], borderType=cv2.BORDER_CONSTANT)
+    ph, pw = kh // 2, kw // 2
+    return out[ph : img.shape[0] - (kh - 1 - ph), pw : img.shape[1] - (kw - 1 - pw)]
+
+
+def _mutual_info_nats(a_u8: np.ndarray, b_u8: np.ndarray) -> float:
+    h = np.bincount((a_u8 * 256 + b_u8).ravel(), minlength=256 * 256).reshape(256, 256).astype(np.float64)
+    s = h.sum()
+    if s <= 0:
+        return 0.0
+    p = h / s
+    prod = p.sum(1, keepdims=True) * p.sum(0, keepdims=True)
+    nz = (p > 0) & (prod > 0)
+    return float((p[nz] * np.log(p[nz] / prod[nz])).sum())
+
+
+def _viff_cddfuse(ref: np.ndarray, dist: np.ndarray) -> float:
+    sigma_nsq, eps = 2.0, 1e-10
+    num = den = 0.0
+    a, b = ref.astype(np.float64), dist.astype(np.float64)
+    for scale in range(1, 5):
+        n = 2 ** (5 - scale) + 1
+        sd = n / 5.0
+        m = (n - 1.0) / 2.0
+        yy, xx = np.ogrid[-m : m + 1, -m : m + 1]
+        h = np.exp(-(xx * xx + yy * yy) / (2.0 * sd * sd))
+        h[h < np.finfo(h.dtype).eps * h.max()] = 0.0
+        win = h / h.sum() if h.sum() != 0 else h
+        if scale > 1:
+            if min(a.shape) < n + 2:
+                break
+            a = _convolve2d_valid(a, win)[::2, ::2]
+            b = _convolve2d_valid(b, win)[::2, ::2]
+        if min(a.shape) < n:
+            break
+        mu1, mu2 = _convolve2d_valid(a, win), _convolve2d_valid(b, win)
+        mu1_sq, mu2_sq, mu1_mu2 = mu1 * mu1, mu2 * mu2, mu1 * mu2
+        s1_sq = np.maximum(_convolve2d_valid(a * a, win) - mu1_sq, 0.0)
+        s2_sq = np.maximum(_convolve2d_valid(b * b, win) - mu2_sq, 0.0)
+        s12 = _convolve2d_valid(a * b, win) - mu1_mu2
+        g = s12 / (s1_sq + eps)
+        sv_sq = s2_sq - g * s12
+        m_s1 = s1_sq < eps
+        g[m_s1], sv_sq[m_s1], s1_sq[m_s1] = 0.0, s2_sq[m_s1], 0.0
+        m_s2 = s2_sq < eps
+        g[m_s2], sv_sq[m_s2] = 0.0, 0.0
+        m_ng = g < 0
+        sv_sq[m_ng], g[m_ng] = s2_sq[m_ng], 0.0
+        sv_sq = np.maximum(sv_sq, eps)
+        num += float(np.sum(np.log10(1.0 + g * g * s1_sq / (sv_sq + sigma_nsq))))
+        den += float(np.sum(np.log10(1.0 + s1_sq / sigma_nsq)))
+    return float(num / den) if den > 1e-12 else 0.0
+
+
+def _ssim_skimage_box7(a: np.ndarray, b: np.ndarray, data_range: float = 255.0) -> float:
+    """Exact match to skimage.metrics.structural_similarity(a, b, data_range=255.0) using 7x7 uniform window."""
+    if min(a.shape) < 7:
+        return 0.0
+    k = np.full((7, 7), 1.0 / 49.0, dtype=np.float64)
+    ux = cv2.filter2D(a, cv2.CV_64F, k, borderType=cv2.BORDER_REFLECT_101)
+    uy = cv2.filter2D(b, cv2.CV_64F, k, borderType=cv2.BORDER_REFLECT_101)
+    uxx = cv2.filter2D(a * a, cv2.CV_64F, k, borderType=cv2.BORDER_REFLECT_101)
+    uyy = cv2.filter2D(b * b, cv2.CV_64F, k, borderType=cv2.BORDER_REFLECT_101)
+    uxy = cv2.filter2D(a * b, cv2.CV_64F, k, borderType=cv2.BORDER_REFLECT_101)
+    cov_norm = 49.0 / 48.0
+    vx = cov_norm * (uxx - ux * ux)
+    vy = cov_norm * (uyy - uy * uy)
+    vxy = cov_norm * (uxy - ux * uy)
+    c1 = (0.01 * data_range) ** 2
+    c2 = (0.03 * data_range) ** 2
+    s = ((2.0 * ux * uy + c1) * (2.0 * vxy + c2)) / ((ux * ux + uy * uy + c1) * (vx + vy + c2))
+    return float(np.mean(s[3:-3, 3:-3]))
+
+
+def compute_q_yang(fused_255: np.ndarray, a_255: np.ndarray, b_255: np.ndarray) -> float:
+    """Yang et al. (2008) Q_Y focus-aware structural similarity (standard Track E MFF metric)."""
+    win = cv2.getGaussianKernel(7, 1.5)
+    w = win @ win.T
+
+    def _stats(x: np.ndarray, y: np.ndarray):
+        mx = _convolve2d_valid(x, w)
+        my = _convolve2d_valid(y, w)
+        vx = np.maximum(_convolve2d_valid(x * x, w) - mx * mx, 0.0)
+        vy = np.maximum(_convolve2d_valid(y * y, w) - my * my, 0.0)
+        cxy = _convolve2d_valid(x * y, w) - mx * my
+        c1, c2 = (0.01 * 255.0) ** 2, (0.03 * 255.0) ** 2
+        s = ((2.0 * mx * my + c1) * (2.0 * cxy + c2)) / ((mx * mx + my * my + c1) * (vx + vy + c2) + 1e-12)
+        return s, vx, vy
+
+    s_ab, va, vb = _stats(a_255, b_255)
+    s_af, _, _ = _stats(a_255, fused_255)
+    s_bf, _, _ = _stats(b_255, fused_255)
+    lam = va / (va + vb + 1e-12)
+    return float(np.mean(np.where(s_ab >= 0.75, lam * s_af + (1.0 - lam) * s_bf, np.maximum(s_af, s_bf))))
+
+
+def score_crosstask_pair(
+    fused: np.ndarray,
+    img_a: np.ndarray,
+    img_b: np.ndarray,
+    *,
+    include_qy: bool = False,
+) -> dict[str, float]:
+    """Track E (MFF / MEF / Medical) specialist-protocol evaluator matching Tables 10-11 of arXiv:2612.24587.
+
+    Uses the standard CDDFuse / MFF / MEF benchmark conventions: natural-log MI sum, summed 4-scale VIF,
+    symmetric-boundary Petrovic Q_abf / N_abf, 7x7 box SSIM, SCD, EN, SD, SF, AG, and optional Yang Q_Y.
+    """
+    a_y = np.round(_to_float01(img_a) * 255.0).astype(np.float64)
+    b_y = np.round(_to_float01(img_b) * 255.0).astype(np.float64)
+    f_y = np.round(_to_float01(fused) * 255.0).astype(np.float64)
+
+    hist = np.bincount(np.clip(np.round(f_y), 0, 255).astype(np.uint8).ravel(), minlength=256)
+    p = hist / float(f_y.size)
+    en = float(-np.sum(p[p > 0] * np.log2(p[p > 0])))
+    sd = float(np.std(f_y))
+    sf = float(np.sqrt(np.mean((f_y[:, 1:] - f_y[:, :-1]) ** 2) + np.mean((f_y[1:, :] - f_y[:-1, :]) ** 2)))
+
+    gx, gy = np.zeros_like(f_y), np.zeros_like(f_y)
+    gx[:, 0], gx[:, -1] = f_y[:, 1] - f_y[:, 0], f_y[:, -1] - f_y[:, -2]
+    gx[:, 1:-1] = (f_y[:, 2:] - f_y[:, :-2]) * 0.5
+    gy[0, :], gy[-1, :] = f_y[1, :] - f_y[0, :], f_y[-1, :] - f_y[-2, :]
+    gy[1:-1, :] = (f_y[2:, :] - f_y[:-2, :]) * 0.5
+    ag = float(np.mean(np.sqrt((gx * gx + gy * gy) * 0.5)))
+
+    a_u8 = np.clip(np.round(a_y), 0, 255).astype(np.int32)
+    b_u8 = np.clip(np.round(b_y), 0, 255).astype(np.int32)
+    f_u8 = np.clip(np.round(f_y), 0, 255).astype(np.int32)
+    mi = _mutual_info_nats(f_u8, a_u8) + _mutual_info_nats(f_u8, b_u8)
+    scd = scd01(a_y, b_y, f_y)
+    vif = _viff_cddfuse(a_y, f_y) + _viff_cddfuse(b_y, f_y)
+
+    h1 = np.array([[1, 2, 1], [0, 0, 0], [-1, -2, -1]], dtype=np.float64)
+    h3 = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)
+
+    def _sobel(z: np.ndarray):
+        sx = cv2.filter2D(z, cv2.CV_64F, h3[::-1, ::-1], borderType=cv2.BORDER_REFLECT)
+        sy = cv2.filter2D(z, cv2.CV_64F, h1[::-1, ::-1], borderType=cv2.BORDER_REFLECT)
+        g = np.sqrt(sx * sx + sy * sy)
+        ang = np.where(sx == 0, np.pi / 2.0, np.arctan(sy / np.where(sx == 0, 1.0, sx)))
+        return g, ang
+
+    def _qpair(aa: np.ndarray, ga: np.ndarray, af: np.ndarray, gf: np.ndarray):
+        gaf = np.zeros_like(aa, dtype=np.float64)
+        m1, m2, m3 = ga > gf, ga == gf, ga < gf
+        gaf[m1] = gf[m1] / np.maximum(ga[m1], 1e-12)
+        gaf[m2] = np.where(ga[m2] == 0, 0.0, 1.0)
+        gaf[m3] = ga[m3] / np.maximum(gf[m3], 1e-12)
+        aaf = 1.0 - np.abs(aa - af) / (np.pi / 2.0)
+        return (0.9994 / (1.0 + np.exp(-15.0 * (gaf - 0.5)))) * (0.9879 / (1.0 + np.exp(-22.0 * (aaf - 0.8))))
+
+    ga, aa = _sobel(a_y)
+    gb, ab = _sobel(b_y)
+    gf, af = _sobel(f_y)
+    qaf, qbf = _qpair(aa, ga, af, gf), _qpair(ab, gb, af, gf)
+    den_q = float(np.sum(ga + gb)) + 1e-12
+    qabf = float(np.sum(qaf * ga + qbf * gb) / den_q)
+    am = (gf > np.maximum(ga, gb)).astype(np.float64)
+    nabf = float(np.sum(am * ((1.0 - qaf) * ga + (1.0 - qbf) * gb)) / den_q)
+    ssim_avg = 0.5 * (_ssim_skimage_box7(f_y, a_y) + _ssim_skimage_box7(f_y, b_y))
+
+    out = {"EN": en, "SD": sd, "SF": sf, "AG": ag, "MI": mi, "VIF": vif, "Qabf": qabf, "Nabf": nabf, "SSIM": ssim_avg, "SCD": scd}
+    if include_qy:
+        out["Q_Y"] = compute_q_yang(f_y, a_y, b_y)
+    return out

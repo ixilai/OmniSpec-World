@@ -545,14 +545,32 @@ class OmniSpecCrossTask(nn.Module):
         is_color_func: bool = False,
     ) -> Dict[str, torch.Tensor]:
         t = task.lower()
+        h, w = img_a.shape[-2:]
+        ph = (8 - h % 8) % 8
+        pw = (8 - w % 8) % 8
+        if ph or pw:
+            mode = "reflect" if (h > ph and w > pw) else "replicate"
+            a_in = F.pad(img_a, (0, pw, 0, ph), mode=mode)
+            b_in = F.pad(img_b, (0, pw, 0, ph), mode=mode)
+        else:
+            a_in, b_in = img_a, img_b
+
         if t == "mff":
-            return self.mff(img_a, img_b, world_prior=world_prior)
-        if t == "mef":
-            return self.mef(img_a, img_b, world_prior=world_prior)
-        if t == "mif":
-            mri_y = rgb_to_y(img_a) if img_a.shape[1] == 3 else img_a
-            return self.mif(mri_y, img_b, is_color_func=is_color_func, world_prior=world_prior)
-        raise ValueError(f"Unsupported Track E task: {task}")
+            out = self.mff(a_in, b_in, world_prior=world_prior)
+        elif t == "mef":
+            out = self.mef(a_in, b_in, world_prior=world_prior)
+        elif t == "mif":
+            mri_y = rgb_to_y(a_in) if a_in.shape[1] == 3 else a_in
+            out = self.mif(mri_y, b_in, is_color_func=is_color_func, world_prior=world_prior)
+        else:
+            raise ValueError(f"Unsupported Track E task: {task}")
+
+        if ph or pw:
+            out = {
+                k: (v[..., :h, :w] if isinstance(v, torch.Tensor) and v.ndim == 4 and v.shape[-2] >= h and v.shape[-1] >= w else v)
+                for k, v in out.items()
+            }
+        return out
 
 
 OmniSpecV5CrossTask = OmniSpecCrossTask

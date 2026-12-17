@@ -137,8 +137,12 @@ def test_all_four_clis_smoke(tmp_path: Path):
     )
     assert (out_demo / "outage_summary.json").is_file()
 
-    # 4. infer_crosstask smoke with synthetic safetensors bundle
+    # 4. infer_crosstask smoke with synthetic safetensors bundle + non-multiple-of-8 odd-size pad/crop check
     ct_model = OmniSpecCrossTask().eval()
+    odd_a, odd_b = torch.rand(1, 3, 53, 61), torch.rand(1, 3, 53, 61)
+    with torch.inference_mode():
+        odd_out = ct_model("mef", odd_a, odd_b)["fused"]
+    assert odd_out.shape == (1, 3, 53, 61) and torch.isfinite(odd_out).all()
     ct_ckpt = tmp_path / "ct_bundle.safetensors"
     save_file({f"crosstask.{k}": v.detach().cpu().contiguous().clone() for k, v in ct_model.state_dict().items()}, str(ct_ckpt))
     out_ct = tmp_path / "ct_mef.png"
