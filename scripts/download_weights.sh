@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Download the unified OmniSpec-World v1.0.0 checkpoint (147.10 MiB, single safetensors file)
-# from GitHub Release v1.0.0 with automatic SHA-256 verification, plus optional upstream
-# Wan-AI/Wan2.2-TI2V-5B base weights (Apache-2.0) via huggingface-cli.
+# Download the unified OmniSpec-World v1.0.0 checkpoint (147.1 MiB total across 4 standard
+# safetensors shards + omnispec_world_v1.safetensors.index.json) from GitHub Release v1.0.0
+# with automatic SHA-256 verification, plus optional upstream Wan-AI/Wan2.2-TI2V-5B base weights.
 #
 # Usage:
 #   bash scripts/download_weights.sh [TARGET_DIR] [--skip-wan]
@@ -21,12 +21,23 @@ RELEASE_BASE="https://github.com/ixilai/OmniSpec-World/releases/download/${RELEA
 OUT_DIR="${TARGET_DIR}/omnispec_world"
 mkdir -p "${OUT_DIR}"
 
-echo "[OmniSpec-World] Target checkpoint directory: ${TARGET_DIR}"
-echo "[1/3] Downloading unified OmniSpec-World ${RELEASE_TAG} checkpoint (omnispec_world_v1.safetensors, 147.10 MiB)..."
-curl -fL --retry 3 --retry-delay 2 -C - -o "${OUT_DIR}/omnispec_world_v1.safetensors" "${RELEASE_BASE}/omnispec_world_v1.safetensors"
-curl -fL --retry 3 --retry-delay 2 -o "${OUT_DIR}/SHA256SUMS.txt" "${RELEASE_BASE}/SHA256SUMS.txt"
+FILES=(
+  "omnispec_world_v1.safetensors.index.json"
+  "omnispec_world_v1-00001-of-00004.safetensors"
+  "omnispec_world_v1-00002-of-00004.safetensors"
+  "omnispec_world_v1-00003-of-00004.safetensors"
+  "omnispec_world_v1-00004-of-00004.safetensors"
+  "SHA256SUMS.txt"
+)
 
-echo "[2/3] Verifying cryptographic SHA-256 digest against SHA256SUMS.txt..."
+echo "[OmniSpec-World] Target checkpoint directory: ${TARGET_DIR}"
+echo "[1/3] Downloading unified OmniSpec-World ${RELEASE_TAG} checkpoint (147.1 MiB, 4 safetensors shards + index)..."
+for fname in "${FILES[@]}"; do
+  echo "  -> ${fname}"
+  curl -fL --retry 3 --retry-delay 2 -C - -o "${OUT_DIR}/${fname}" "${RELEASE_BASE}/${fname}"
+done
+
+echo "[2/3] Verifying cryptographic SHA-256 checksums against SHA256SUMS.txt..."
 (
   cd "${OUT_DIR}"
   if command -v sha256sum >/dev/null 2>&1; then
@@ -50,4 +61,4 @@ else
   echo "  -> huggingface-cli not found. Install 'pip install huggingface_hub' and run:"
   echo "     huggingface-cli download Wan-AI/Wan2.2-TI2V-5B --local-dir ${TARGET_DIR}/Wan2.2-TI2V-5B"
 fi
-echo "[OmniSpec-World] Unified weights downloaded and verified under ${TARGET_DIR}."
+echo "[OmniSpec-World] Unified checkpoint downloaded and verified under ${OUT_DIR}."

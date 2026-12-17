@@ -153,19 +153,19 @@ pytest
 
 ---
 
-## Model Weights (Release `v1.0.0` — Single Unified Checkpoint)
+## Model Weights (Release `v1.0.0` — Unified Sharded Checkpoint)
 
-All trained weights used to produce every table and figure in [arXiv:2612.24587](https://arxiv.org/abs/2612.24587) are packed into **one verified `.safetensors` file** — **[`omnispec_world_v1.safetensors`](https://github.com/ixilai/OmniSpec-World/releases/download/v1.0.0/omnispec_world_v1.safetensors)** (`147.10 MiB`, `1,388` tensors, SHA-256 `a61fd7066b38...`) under **[GitHub Release `v1.0.0`](https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0)** — verified bit-exact (`torch.equal`) against our locked evaluation checkpoints and paired automatically with the frozen upstream Apache-2.0 `Wan-AI/Wan2.2-TI2V-5B` base model:
+All trained weights used to produce every table and figure in [arXiv:2612.24587](https://arxiv.org/abs/2612.24587) are published as **one unified sharded `.safetensors` checkpoint** (`omnispec_world_v1.safetensors.index.json` + 4 balanced ~37 MiB shards = **`147.1 MiB`** total, `1,388` tensors) under **[GitHub Release `v1.0.0`](https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0)** — verified bit-exact (`torch.equal`) against our locked evaluation checkpoints and paired automatically with the frozen upstream Apache-2.0 `Wan-AI/Wan2.2-TI2V-5B` base model:
 
 ```bash
-# Download omnispec_world_v1.safetensors + verify SHA-256 + fetch Wan2.2-TI2V-5B
+# Download unified OmniSpec-World v1.0.0 checkpoint + verify SHA-256 + fetch Wan2.2-TI2V-5B
 bash scripts/download_weights.sh ./checkpoints
 
-# Or download only omnispec_world_v1.safetensors (147.10 MiB, skip Wan2.2 base download)
+# Or download only OmniSpec-World v1.0.0 weights (147.1 MiB, skip Wan2.2 base download)
 bash scripts/download_weights.sh ./checkpoints --skip-wan
 ```
 
-| Internal Namespace in `omnispec_world_v1.safetensors` | Params | Role |
+| Internal Namespace in `omnispec_world_v1` | Params | Role |
 | :--- | ---: | :--- |
 | `world.*` | `22.60M` | Stage-1 2.54B `W=6` CN-BDF LoRA + AdaLN + calibrated bridge & variance buffers |
 | `thermal_vae_lora.*` | `1.12M` | Shared `Wan2.2-VAE` rank-4 causal thermal `Conv3d` encoder LoRA |
@@ -173,7 +173,7 @@ bash scripts/download_weights.sh ./checkpoints --skip-wan
 | `readout.*` | `9.52M` | Sole unified VIS-IR two-stage EMA cascade & signed band readout (Tracks A–D & perception) |
 | `crosstask.*` | `4.94M` | Appendix Track E cross-task readouts (MFF, MEF, Medical CT/PET/SPECT-MRI) |
 
-See [MODEL_CARD.md](MODEL_CARD.md) for the full 64-character SHA-256 digest, `strict=True` loader APIs (`omnispec_world.checkpoint`), hardware VRAM budgets (`12 GB` still inference, `16 GB` 8-frame causal video streaming, `24 GB` LoRA reproduction), and operational boundaries.
+Pass `--checkpoint checkpoints/omnispec_world` directly to any CLI or `omnispec_world.checkpoint` loader. See [MODEL_CARD.md](MODEL_CARD.md) for full SHA-256 checksums, hardware VRAM budgets (`12 GB` still inference, `16 GB` 8-frame causal video streaming, `24 GB` LoRA reproduction), and operational boundaries.
 
 ---
 
@@ -187,7 +187,7 @@ Single registered pair or directory batch processing (`H_0 = empty` zero-history
 python -m omnispec_world.cli.infer_image \
   --visible examples/image_fusion/visible.png \
   --infrared examples/image_fusion/infrared.png \
-  --checkpoint checkpoints/omnispec_world/omnispec_world_v1.safetensors \
+  --checkpoint checkpoints/omnispec_world \
   --config configs/inference_image.yaml \
   --output outputs/image_fusion/fused.png \
   --save-intermediates
@@ -201,7 +201,7 @@ Processes arbitrary-length registered video directories in non-overlapping 8-fra
 python -m omnispec_world.cli.infer_video \
   --visible-dir examples/thermal_outage/visible \
   --infrared-dir examples/thermal_outage/infrared \
-  --checkpoint checkpoints/omnispec_world/omnispec_world_v1.safetensors \
+  --checkpoint checkpoints/omnispec_world \
   --output-dir outputs/video_fusion \
   --chunk-size 8 \
   --window 6
@@ -216,7 +216,7 @@ python -m omnispec_world.cli.infer_crosstask \
   --task mef \
   --img-a path/to/under_exposed.png \
   --img-b path/to/over_exposed.png \
-  --checkpoint checkpoints/omnispec_world/omnispec_world_v1.safetensors \
+  --checkpoint checkpoints/omnispec_world \
   --output outputs/crosstask/fused_mef.png
 ```
 

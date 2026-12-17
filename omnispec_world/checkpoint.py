@@ -1,15 +1,16 @@
 """Verified checkpoint loading utilities for OmniSpec-World release artifacts (v1.0.0).
 
-Supports the single unified release bundle ``omnispec_world_v1.safetensors`` (1,388 tensors,
-147.10 MiB, organized into six clean namespaces: ``world.*``, ``thermal_vae_lora.*``,
-``reliability_temporal.*``, ``energy_still.*``, ``readout.*``, and ``crosstask.*``) as well as
-standalone component ``.safetensors`` or ``.pt`` files. Every loader slices only its required
-tensors directly via ``safetensors.safe_open`` and enforces strict key-for-key and
-shape-for-shape parity against the locked experimental checkpoints from ``arXiv:2612.24587``.
+Supports the unified sharded checkpoint ``omnispec_world_v1.safetensors.index.json`` (or its
+containing directory, e.g. ``checkpoints/omnispec_world``), a single unsharded
+``omnispec_world_v1.safetensors`` file, and standalone component ``.safetensors`` / ``.pt``
+files. Every loader reads only the required namespace tensors via ``safetensors.safe_open``
+and enforces strict key-for-key and shape-for-shape parity against ``arXiv:2612.24587``.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
+import json
 from pathlib import Path
 from typing import Any
 
@@ -23,24 +24,90 @@ from omnispec_world.models.reliability import CalibratedTemporalReliabilityEnsem
 from omnispec_world.models.vae_codec import SharedMultispectralCodec
 from omnispec_world.models.world_dit import CausalWorldDiT
 
+DEFAULT_INDEX_NAME = "omnispec_world_v1.safetensors.index.json"
+DEFAULT_SINGLE_NAME = "omnispec_world_v1.safetensors"
+
+
+def _resolve_checkpoint_path(path: str | Path) -> Path:
+    p = Path(path)
+    if p.is_dir():
+        idx = p / DEFAULT_INDEX_NAME
+        if idx.exists():
+            return idx
+        single = p / DEFAULT_SINGLE_NAME
+        if single.exists():
+            return single
+        candidates = sorted(p.glob("*.safetensors.index.json"))
+        if candidates:
+            return candidates[0]
+        raise FileNotFoundError(
+            f"No {DEFAULT_INDEX_NAME} or {DEFAULT_SINGLE_NAME} found in directory: {p}"
+        )
+    if not p.exists():
+        raise FileNotFoundError(f"Checkpoint file not found: {p}")
+    return p
+
+
+def _load_sharded_safetensors(
+    index_path: Path,
+    device: str,
+    namespace: str | None = None,
+) -> tuple[dict[str, torch.Tensor], dict[str, str]]:
+    payload = json.loads(index_path.read_text())
+    weight_map: dict[str, str] = payload["weight_map"]
+    raw_meta = payload.get("metadata", {})
+    meta: dict[str, str] = {}
+    for k, v in raw_meta.items():
+        if isinstance(v, dict):
+            for sk, sv in v.items():
+                meta[str(sk)] = str(sv)
+        elif isinstance(v, list):
+            meta[str(k)] = ",".join(str(x) for x in v)
+        else:
+            meta[str(k)] = str(v)
+
+    prefix = f"{namespace}." if namespace else None
+    if prefix is not None:
+        selected = [k for k in weight_map if k.startswith(prefix)]
+        if not selected:
+            selected = list(weight_map.keys())
+            strip_prefix = False
+        else:
+            strip_prefix = True
+    else:
+        selected = list(weight_map.keys())
+        strip_prefix = False
+
+    by_shard: dict[str, list[str]] = defaultdict(list)
+    for k in selected:
+        by_shard[weight_map[k]].append(k)
+
+    state: dict[str, torch.Tensor] = {}
+    base_dir = index_path.parent
+    for shard_name, keys in by_shard.items():
+        shard_path = base_dir / shard_name
+        if not shard_path.exists():
+            raise FileNotFoundError(f"Missing shard referenced by {index_path.name}: {shard_path}")
+        with safe_open(str(shard_path), framework="pt", device=device) as f:
+            for k in keys:
+                out_k = k[len(prefix) :] if (strip_prefix and prefix is not None) else k
+                state[out_k] = f.get_tensor(k)
+    return state, meta
+
 
 def load_state_dict_file(
     path: str | Path,
     device: str | torch.device = "cpu",
     namespace: str | None = None,
 ) -> tuple[dict[str, torch.Tensor], dict[str, str]]:
-    """Load a ``.safetensors`` or ``.pt`` state dictionary plus metadata.
-
-    When ``namespace`` is provided (e.g. ``"readout"``) and keys prefixed with
-    ``f"{namespace}."`` exist inside a unified ``omnispec_world_v1.safetensors`` bundle,
-    only those tensors are read from disk and their namespace prefix is stripped.
-    """
-    p = Path(path)
-    if not p.exists():
-        raise FileNotFoundError(f"Checkpoint file not found: {p}")
+    """Load tensors plus string metadata from a sharded index, directory, ``.safetensors``, or ``.pt``."""
+    p = _resolve_checkpoint_path(path)
     dev = str(device)
-    prefix = f"{namespace}." if namespace else None
 
+    if p.name.endswith(".safetensors.index.json") or p.suffix.lower() == ".json":
+        return _load_sharded_safetensors(p, dev, namespace=namespace)
+
+    prefix = f"{namespace}." if namespace else None
     if p.suffix.lower() == ".safetensors":
         with safe_open(str(p), framework="pt", device=dev) as f:
             meta = dict(f.metadata() or {})
