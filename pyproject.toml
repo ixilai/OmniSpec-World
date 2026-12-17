@@ -31,6 +31,7 @@ Paper = "https://arxiv.org/abs/2612.24587"
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
 hub = ["huggingface_hub>=0.23"]
+world = ["diffusers>=0.33", "accelerate>=0.30"]
 
 [project.scripts]
 omnispec-image = "omnispec_world.cli.infer_image:main"

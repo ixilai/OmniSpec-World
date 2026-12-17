@@ -1,0 +1,36 @@
+name: OmniSpec-World CI
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "project-page/**"
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU PyTorch and OmniSpec-World
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e ".[dev]"
+
+      - name: Run mathematical, checkpoint & end-to-end pytest suite
+        run: pytest -v
+
+      - name: Audit Table 5 split isolation manifest & >2.35M evaluation ledger
+        run: python benchmark/verify_ledger.py
+
+      - name: Verify published paper tables & live evaluators
+        run: python scripts/reproduce_tables/verify_published_tables.py

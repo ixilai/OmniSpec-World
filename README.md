@@ -13,6 +13,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2612.24587-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.24587)
 [![Project Page](https://img.shields.io/badge/Project_Page-OmniSpec--World-2E6196?style=for-the-badge&logo=githubpages&logoColor=white)](https://ixilai.github.io/OmniSpec-World/)
 [![Weights](https://img.shields.io/badge/Weights-Release_v1.0.0_(147_MiB)-D97706?style=for-the-badge&logo=github&logoColor=white)](https://github.com/ixilai/OmniSpec-World/releases/tag/v1.0.0)
+[![CI](https://img.shields.io/github/actions/workflow/status/ixilai/OmniSpec-World/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/ixilai/OmniSpec-World/actions/workflows/ci.yml)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF_(22_Pages)-6B589B?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://arxiv.org/pdf/2612.24587)
 [![License](https://img.shields.io/badge/License-Apache_2.0-2E7D32?style=for-the-badge)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
@@ -120,17 +121,18 @@ Visual fusion seeks to recover a coherent physical scene from complementary sens
 
 ```text
 OmniSpec-World/
-├── .github/workflows/        # Automated GitHub Pages deployment for project-page/
+├── .github/workflows/        # Automated CI (pytest + ledger audit) & GitHub Pages deployment
 ├── configs/                  # Stage-1 world, Stage-2 readout, still/video inference & TempWorld-Bench configs
 ├── omnispec_world/
-│   ├── models/               # CN-BDF, GPUReliabilityNet (96-D), Wan2.2-VAE thermal LoRA, CausalWorldDiT, Readout
-│   ├── streaming/            # Strictly causal 8-frame chunk runner, 4n+1 tail padding/cropping & W=6 KV cache
+│   ├── checkpoint.py         # Strict unified sharded/single-file .safetensors checkpoint loader
+│   ├── models/               # CN-BDF, GPUReliabilityNet, EnergyV4, Wan2.2-VAE LoRA, CausalWorldDiT, Readout, Track E
+│   ├── streaming/            # Full 2.54B Wan2.2 pipeline, 9.52M isolated readout & causal 8-frame chunk runner
 │   ├── degradations/         # Deterministic OmniDeg-Bench (9 corruptions) & TempWorld-Bench blackout/AGC generators
 │   ├── metrics/              # 21 spatial metrics, VideoMeter (E_warp, R_seam), and reliability calibration metrics
-│   └── cli/                  # Image fusion, 8-frame causal video streaming, and W=1 vs W=6 outage demo CLIs
+│   └── cli/                  # VIS-IR image, 8-frame causal video, Track E cross-task & W=1 vs W=6 outage CLIs
 ├── benchmark/                # TempWorld-Bench protocol, path-free split manifest, outage generator & ledger auditor
-├── scripts/                  # Weight download helper, CLI wrappers, and Table 1-4 / 18-19 reproduction scripts
-├── tests/                    # 5 automated pytest suites (causality, bit-exact bypass, CN-BDF, KV cache, band bounds)
+├── scripts/                  # Weight download, CLI wrappers, Stage-1/2 training scripts & Table 1-4 / 18-19 verifiers
+├── tests/                    # 7 automated pytest suites (causality, bypass, CN-BDF, KV cache, band bounds, checkpoints, E2E)
 ├── examples/                 # Sample registered VIS/IR pair and multi-frame thermal blackout sequence
 └── project-page/             # Flagship static project homepage & high-resolution paper figures (Figures 1-11)
 ```
@@ -181,21 +183,30 @@ Pass `--checkpoint checkpoints/omnispec_world` directly to any CLI or `omnispec_
 
 ### 1. Native-Resolution VIS-IR Image Fusion
 
-Single registered pair or directory batch processing (`H_0 = empty` zero-history mode):
+Run lightweight `9.52M` Isolated Native Readout mode (CPU or any `>= 4 GB` GPU; pass `--phase-vis 0.85` on degraded snow/haze inputs, or `0.0` for bit-exact clean bypass), OR pass `--wan-dir checkpoints/Wan2.2-TI2V-5B` for full `2.54B` causal world-model inference (`12 GB` GPU):
 
 ```bash
 python -m omnispec_world.cli.infer_image \
   --visible examples/image_fusion/visible.png \
   --infrared examples/image_fusion/infrared.png \
   --checkpoint checkpoints/omnispec_world \
+  --phase-vis 0.85 \
   --config configs/inference_image.yaml \
   --output outputs/image_fusion/fused.png \
   --save-intermediates
+
+# Full 2.54B Wan2.2-backed causal world-model inference:
+python -m omnispec_world.cli.infer_image \
+  --visible examples/image_fusion/visible.png \
+  --infrared examples/image_fusion/infrared.png \
+  --checkpoint checkpoints/omnispec_world \
+  --wan-dir checkpoints/Wan2.2-TI2V-5B \
+  --output outputs/image_fusion/fused_world.png
 ```
 
 ### 2. 8-Frame Causal Streaming Video Fusion
 
-Processes arbitrary-length registered video directories in non-overlapping 8-frame causal chunks (`4n+1` causal tail repeat + native-length crop) while rolling the *W* = 6 clean-endpoint KV cache across chunk boundaries with zero future frames:
+Processes arbitrary-length registered video directories in non-overlapping 8-frame causal chunks (`4n+1` causal tail repeat + native-length crop) while rolling the *W* = 6 clean-endpoint KV cache across chunk boundaries with zero future frames (add `--wan-dir checkpoints/Wan2.2-TI2V-5B` for full 2.54B temporal world rollout):
 
 ```bash
 python -m omnispec_world.cli.infer_video \
@@ -227,10 +238,33 @@ Simulate thermal-only (`ir_blackout`), visible-only (`vis_blackout`), dual-senso
 ```bash
 python -m omnispec_world.cli.outage_demo \
   --sequence-dir examples/thermal_outage \
+  --checkpoint checkpoints/omnispec_world \
   --output-dir outputs/outage_demo \
   --mode ir_blackout \
   --outage-start 2 \
   --outage-len 4
+```
+
+---
+
+## Training Reproduction (Stage-1 World LoRA & Stage-2 Readout EMA)
+
+Reference training entry points mirror `configs/world_2p54b_w6.yaml` and `configs/readout_omnispec.yaml` (both also support `--compact-smoke` for fast CPU verification):
+
+```bash
+# Stage-1: 3D block-causal rank-16 LoRA + CN-BDF adaptation over Wan2.2-TI2V-5B
+python scripts/train_world_lora.py \
+  --config configs/world_2p54b_w6.yaml \
+  --wan-dir checkpoints/Wan2.2-TI2V-5B \
+  --latent-dir data/cached_latents \
+  --output-dir outputs/stage1_world_w6
+
+# Stage-2: Modality-asymmetric restoration cascade + Petrovic orientation-locked EMA readout
+python scripts/train_readout.py \
+  --config configs/readout_omnispec.yaml \
+  --visible-dir data/train/visible \
+  --infrared-dir data/train/infrared \
+  --output-dir outputs/stage2_readout
 ```
 
 ---

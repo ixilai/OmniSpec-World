@@ -2,7 +2,7 @@
 
 Extends the CN-BDF phase-transition law and optional frozen 2.54B world-model prior to
 symmetric dual-RGB (MFF, MEF) and structural-functional medical (CT/PET/SPECT-MRI) fusion.
-Matches ``omnispec_crosstask_readouts_track_e.safetensors`` (253 tensors, 4,942,768 params)
+Matches the ``crosstask.*`` namespace inside ``omnispec_world_v1`` (253 tensors, 4,942,768 params)
 key-for-key (``strict=True``).
 """
 
