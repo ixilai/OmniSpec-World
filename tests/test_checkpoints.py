@@ -1,4 +1,4 @@
-"""Unit tests for safetensors checkpoint loaders, EnergyV4, Temporal Ensemble, and Track E."""
+"""Unit tests for unified safetensors checkpoint loading, EnergyV4, Temporal Ensemble, and Track E."""
 
 from __future__ import annotations
 
@@ -20,85 +20,68 @@ from omnispec_world.models.reliability import CalibratedTemporalReliabilityEnsem
 from omnispec_world.models.world_dit import CausalWorldDiT
 
 
-def test_still_energy_v4_roundtrip_and_deadzone(tmp_path: Path):
-    model = SpatialSingleFrameEnergyV4(channels=156, num_mech=6).eval()
-    model.threshold.fill_(10.0)
-    model.image_threshold.fill_(10.0)
-    sd = {k: v.detach().cpu().contiguous().clone() for k, v in model.state_dict().items()}
-    sd["_variance"] = torch.tensor([0.12, 0.18])
-    p = tmp_path / "energy_v4.safetensors"
-    save_file(sd, str(p), metadata={"paper": "arXiv:2612.24587"})
-
-    loaded, v_bridge, meta = load_still_energy_v4(p)
-    assert meta["paper"] == "arXiv:2612.24587"
-    assert torch.allclose(v_bridge, torch.tensor([0.12, 0.18]))
-    x = torch.zeros(1, 156, 8, 8)
-    with torch.inference_mode():
-        delta, phase, mech = loaded.predict_all(x, v_bridge)
-    assert delta.shape == (1, 2, 8, 8)
-    assert phase.shape == (1, 2, 8, 8)
-    assert mech.shape == (1, 6)
-    assert float(delta.abs().max()) == 0.0
-    assert float(phase.abs().max()) == 0.0
-    assert float(mech.abs().max()) == 0.0
-
-
-def test_temporal_reliability_ensemble_roundtrip(tmp_path: Path):
-    ens = CalibratedTemporalReliabilityEnsemble(num_members=8, physical_dim=213, in_features=277, ridge_dim=15).eval()
-    sd = {k: v.detach().cpu().contiguous().clone() for k, v in ens.state_dict().items()}
-    assert len(sd) == 95
-    p = tmp_path / "reliability_v3.safetensors"
-    save_file(sd, str(p), metadata={"num_members": "8"})
-
-    loaded, _ = load_temporal_reliability(p)
-    out = loaded(torch.zeros(2, 213), torch.zeros(2, 8, 32, 32))
-    assert out["state_logits"].shape == (2, 3)
-    assert out["sensor_logits"].shape == (2, 2)
-    d = loaded.ridge(torch.zeros(2, 15))
-    assert d.shape == (2, 2) and float(d.min()) >= 0.0
-
-
-def test_crosstask_track_e_roundtrip_and_forward(tmp_path: Path):
-    model = OmniSpecCrossTask().eval()
-    sd = {k: v.detach().cpu().contiguous().clone() for k, v in model.state_dict().items()}
-    assert len(sd) == 253
-    p = tmp_path / "crosstask.safetensors"
-    save_file(sd, str(p), metadata={"paper": "arXiv:2612.24587"})
-
-    loaded, _ = load_crosstask_readouts(p)
-    a = torch.rand(1, 3, 64, 64)
-    b = torch.rand(1, 3, 64, 64)
-    for task, color in (("mff", False), ("mef", False), ("mif", True), ("mif", False)):
-        res = loaded(task, a, b, is_color_func=color)
-        assert res["fused"].shape == (1, 3, 64, 64)
-        assert torch.isfinite(res["fused"]).all()
-
-
-def test_world_adapter_loader_strict_keys(tmp_path: Path):
+def test_unified_bundle_roundtrip_all_namespaces(tmp_path: Path):
+    """Verify a single unified .safetensors bundle loads cleanly into every submodule with strict=True."""
     dit = CausalWorldDiT(dim=32, ffn_dim=64, heads=4, depth=2, window=6, latent_channels=8, lora_rank=4)
-    adapter_keys = {
-        k: v.detach().cpu().contiguous().clone()
-        for k, v in dit.state_dict().items()
+    ens = CalibratedTemporalReliabilityEnsemble(num_members=8, physical_dim=213, in_features=277, ridge_dim=15).eval()
+    ev4 = SpatialSingleFrameEnergyV4(channels=156, num_mech=6).eval()
+    ev4.threshold.fill_(10.0)
+    ev4.image_threshold.fill_(10.0)
+    readout = OmniSpecWorldReadout().eval()
+    crosstask = OmniSpecCrossTask().eval()
+
+    bundle: dict[str, torch.Tensor] = {}
+    for k, v in dit.state_dict().items():
         if not (
             k.startswith("patch_embedding.")
             or ".base." in k
             or ".norm_q." in k
             or ".norm_k." in k
             or k.endswith(".modulation")
-        )
-    }
-    p = tmp_path / "world_adapters.safetensors"
-    save_file(adapter_keys, str(p), metadata={"step": "3200"})
-    meta = load_world_adapters(dit, p)
-    assert meta["step"] == "3200"
+        ):
+            bundle[f"world.{k}"] = v.detach().cpu().contiguous().clone()
+    for k, v in ens.state_dict().items():
+        bundle[f"reliability_temporal.{k}"] = v.detach().cpu().contiguous().clone()
+    for k, v in ev4.state_dict().items():
+        bundle[f"energy_still.{k}"] = v.detach().cpu().contiguous().clone()
+    bundle["energy_still._variance"] = torch.tensor([0.12, 0.18])
+    for k, v in readout.state_dict().items():
+        bundle[f"readout.{k}"] = v.detach().cpu().contiguous().clone()
+    for k, v in crosstask.state_dict().items():
+        bundle[f"crosstask.{k}"] = v.detach().cpu().contiguous().clone()
 
+    bundle_path = tmp_path / "omnispec_world_v1.safetensors"
+    save_file(
+        bundle,
+        str(bundle_path),
+        metadata={"paper": "arXiv:2612.24587", "reliability_temporal__num_members": "8"},
+    )
 
-def test_readout_loader_strict_keys(tmp_path: Path):
-    readout = OmniSpecWorldReadout().eval()
-    sd = {k: v.detach().cpu().contiguous().clone() for k, v in readout.state_dict().items()}
-    assert len(sd) == 701
-    p = tmp_path / "readout.safetensors"
-    save_file(sd, str(p), metadata={"steps": "2400"})
-    loaded, meta = load_readout_weights(p)
-    assert meta["steps"] == "2400"
-    assert sum(param.numel() for param in loaded.parameters()) == 9_515_461
+    meta = load_world_adapters(dit, bundle_path)
+    assert meta["paper"] == "arXiv:2612.24587"
+
+    ens_l, _ = load_temporal_reliability(bundle_path)
+    with torch.inference_mode():
+        out = ens_l(torch.zeros(2, 213), torch.zeros(2, 8, 32, 32))
+        assert out["state_logits"].shape == (2, 3)
+        assert float(ens_l.ridge(torch.zeros(2, 15)).min()) >= 0.0
+
+    ev4_l, vb, _ = load_still_energy_v4(bundle_path)
+    assert torch.allclose(vb, torch.tensor([0.12, 0.18]))
+    with torch.inference_mode():
+        d, ph, mp = ev4_l.predict_all(torch.zeros(1, 156, 8, 8), vb)
+        assert float(d.abs().max()) == 0.0
+        assert float(ph.abs().max()) == 0.0
+        assert float(mp.abs().max()) == 0.0
+
+    ro_l, _ = load_readout_weights(bundle_path)
+    assert sum(p.numel() for p in ro_l.parameters()) == 9_515_461
+
+    ct_l, _ = load_crosstask_readouts(bundle_path)
+    assert sum(p.numel() for p in ct_l.parameters()) == 4_942_768
+    a, b = torch.rand(1, 3, 64, 64), torch.rand(1, 3, 64, 64)
+    with torch.inference_mode():
+        for task, color in (("mff", False), ("mef", False), ("mif", True), ("mif", False)):
+            res = ct_l(task, a, b, is_color_func=color)
+            assert res["fused"].shape == (1, 3, 64, 64)
+            assert torch.isfinite(res["fused"]).all()

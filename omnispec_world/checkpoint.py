@@ -1,8 +1,11 @@
 """Verified checkpoint loading utilities for OmniSpec-World release artifacts (v1.0.0).
 
-Supports ``.safetensors`` (recommended, zero-pickle) and ``.pt`` formats, enforcing strict
-key-for-key and shape-for-shape parity against the released experimental checkpoints from
-``arXiv:2612.24587``.
+Supports the single unified release bundle ``omnispec_world_v1.safetensors`` (1,388 tensors,
+147.10 MiB, organized into six clean namespaces: ``world.*``, ``thermal_vae_lora.*``,
+``reliability_temporal.*``, ``energy_still.*``, ``readout.*``, and ``crosstask.*``) as well as
+standalone component ``.safetensors`` or ``.pt`` files. Every loader slices only its required
+tensors directly via ``safetensors.safe_open`` and enforces strict key-for-key and
+shape-for-shape parity against the locked experimental checkpoints from ``arXiv:2612.24587``.
 """
 
 from __future__ import annotations
@@ -12,7 +15,6 @@ from typing import Any
 
 import torch
 from safetensors import safe_open
-from safetensors.torch import load_file as _load_safetensors
 
 from omnispec_world.models.crosstask import OmniSpecCrossTask
 from omnispec_world.models.energy_v4 import SpatialSingleFrameEnergyV4
@@ -25,25 +27,45 @@ from omnispec_world.models.world_dit import CausalWorldDiT
 def load_state_dict_file(
     path: str | Path,
     device: str | torch.device = "cpu",
+    namespace: str | None = None,
 ) -> tuple[dict[str, torch.Tensor], dict[str, str]]:
-    """Load a ``.safetensors`` or ``.pt`` state dictionary plus string metadata."""
+    """Load a ``.safetensors`` or ``.pt`` state dictionary plus metadata.
+
+    When ``namespace`` is provided (e.g. ``"readout"``) and keys prefixed with
+    ``f"{namespace}."`` exist inside a unified ``omnispec_world_v1.safetensors`` bundle,
+    only those tensors are read from disk and their namespace prefix is stripped.
+    """
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"Checkpoint file not found: {p}")
     dev = str(device)
+    prefix = f"{namespace}." if namespace else None
+
     if p.suffix.lower() == ".safetensors":
         with safe_open(str(p), framework="pt", device=dev) as f:
             meta = dict(f.metadata() or {})
-        state = _load_safetensors(str(p), device=dev)
-        return state, meta
+            all_keys = list(f.keys())
+            if prefix is not None:
+                matched = [k for k in all_keys if k.startswith(prefix)]
+                if matched:
+                    state = {k[len(prefix) :]: f.get_tensor(k) for k in matched}
+                    return state, meta
+            state = {k: f.get_tensor(k) for k in all_keys}
+            return state, meta
 
     raw: Any = torch.load(p, map_location=device, weights_only=False)
     if isinstance(raw, dict):
+        if namespace and namespace in raw and isinstance(raw[namespace], dict):
+            sub = raw[namespace]
+            if all(torch.is_tensor(v) for v in sub.values()):
+                return sub, {}
         for key in ("model", "readout", "weights", "state_dict"):
             if key in raw and isinstance(raw[key], dict) and all(torch.is_tensor(v) for v in raw[key].values()):
                 meta = {k: str(v) for k, v in raw.items() if k != key and not isinstance(v, (dict, torch.Tensor))}
                 return raw[key], meta
         if all(torch.is_tensor(v) for v in raw.values()):
+            if prefix is not None and any(k.startswith(prefix) for k in raw):
+                return {k[len(prefix) :]: v for k, v in raw.items() if k.startswith(prefix)}, {}
             return raw, {}
     raise ValueError(f"Unsupported checkpoint payload structure in {p}")
 
@@ -53,13 +75,8 @@ def load_world_adapters(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> dict[str, str]:
-    """Load ``omnispec_world_w6_cnbdf_lora_3200.safetensors`` (256 tensors) into ``CausalWorldDiT``.
-
-    Verifies that every LoRA/AdaLN/modality/condition/ego/prior/readout weight and calibrated
-    bridge/variance buffer (``bridge.coef``, ``v_data``, ``v_bridge``) matches with zero
-    unexpected keys and zero missing non-base keys.
-    """
-    state, meta = load_state_dict_file(path, device=device)
+    """Load the ``world.*`` Stage-1 W=6 CN-BDF LoRA + AdaLN + bridge/variance tensors (256 tensors)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="world")
     own = world_dit.state_dict()
     unexpected = [k for k in state if k not in own]
     if unexpected:
@@ -96,8 +113,8 @@ def load_thermal_vae_lora(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> dict[str, str]:
-    """Load ``omnispec_thermal_vae_lora_2000.safetensors`` (52 rank-4 Conv3d LoRA tensors)."""
-    state, meta = load_state_dict_file(path, device=device)
+    """Load the ``thermal_vae_lora.*`` rank-4 causal Conv3d LoRA tensors (52 tensors)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="thermal_vae_lora")
     own = codec.state_dict()
     unexpected = [k for k in state if k not in own]
     if unexpected:
@@ -114,9 +131,9 @@ def load_temporal_reliability(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> tuple[CalibratedTemporalReliabilityEnsemble, dict[str, str]]:
-    """Load ``omnispec_reliability_v3_temporal.safetensors`` (95 tensors) with ``strict=True``."""
-    state, meta = load_state_dict_file(path, device=device)
-    num_members = int(meta.get("num_members", 8))
+    """Load the ``reliability_temporal.*`` 8-member ensemble + ridge projector (95 tensors, ``strict=True``)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="reliability_temporal")
+    num_members = int(meta.get("reliability_temporal__num_members", meta.get("num_members", 8)))
     physical_dim = int(state["input_mean"].shape[0])
     in_features = int(state["ensemble.0.classifier.0.weight"].shape[1])
     ridge_dim = int(state["ridge.mean"].shape[0])
@@ -135,8 +152,8 @@ def load_still_energy_v4(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> tuple[SpatialSingleFrameEnergyV4, torch.Tensor, dict[str, str]]:
-    """Load ``omnispec_energy_v4_still.safetensors`` (30 model tensors + ``_variance``) with ``strict=True``."""
-    state, meta = load_state_dict_file(path, device=device)
+    """Load the ``energy_still.*`` SpatialSingleFrameEnergyV4 gate (30 tensors + ``_variance``, ``strict=True``)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="energy_still")
     state = dict(state)
     v_bridge = state.pop("_variance", torch.tensor([0.15, 0.15], device=device))
     channels = int(state["center"].shape[1])
@@ -151,8 +168,8 @@ def load_readout_weights(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> tuple[OmniSpecWorldReadout, dict[str, str]]:
-    """Load ``omnispec_world_readout_ema_2400.safetensors`` (701 tensors, 9.52M) with ``strict=True``."""
-    state, meta = load_state_dict_file(path, device=device)
+    """Load the ``readout.*`` unified VIS-IR two-stage EMA readout (701 tensors, 9.52M, ``strict=True``)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="readout")
     model = OmniSpecWorldReadout().to(device)
     model.load_state_dict(state, strict=True)
     model.eval()
@@ -163,8 +180,8 @@ def load_crosstask_readouts(
     path: str | Path,
     device: str | torch.device = "cpu",
 ) -> tuple[OmniSpecCrossTask, dict[str, str]]:
-    """Load ``omnispec_crosstask_readouts_track_e.safetensors`` (253 tensors, 4.94M) with ``strict=True``."""
-    state, meta = load_state_dict_file(path, device=device)
+    """Load the ``crosstask.*`` Track E MFF/MEF/Medical readouts (253 tensors, 4.94M, ``strict=True``)."""
+    state, meta = load_state_dict_file(path, device=device, namespace="crosstask")
     model = OmniSpecCrossTask().to(device)
     model.load_state_dict(state, strict=True)
     model.eval()

@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--task", type=str, required=True, choices=["mff", "mef", "mif"], help="Cross-task head")
     parser.add_argument("--img-a", type=str, required=True, help="Source image A (or MRI for mif)")
     parser.add_argument("--img-b", type=str, required=True, help="Source image B (or CT/PET/SPECT for mif)")
-    parser.add_argument("--checkpoint", type=str, required=True, help="Path to omnispec_crosstask_readouts_track_e.safetensors")
+    parser.add_argument("--checkpoint", type=str, required=True, help="Path to omnispec_world_v1.safetensors")
     parser.add_argument("--output", type=str, required=True, help="Output fused PNG path")
     parser.add_argument(
         "--color-func",
