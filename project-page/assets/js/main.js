@@ -1,3 +1,20 @@
+// Capture private owner stats trigger BEFORE deferred VerCount runs, and clean URL so VerCount logs the canonical page path
+let __omnispecRevealStats = false;
+(function () {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const hasHash = window.location.hash.toLowerCase() === "#stats";
+    const hasQuery = params.get("stats") === "1";
+    if (hasHash || hasQuery) {
+      __omnispecRevealStats = true;
+      params.delete("stats");
+      const cleanQuery = params.toString();
+      const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : "");
+      window.history.replaceState(null, "", cleanUrl);
+    }
+  } catch (_) {}
+})();
+
 const ARCH_STAGES = {
   m1: {
     tone: "purple",
@@ -711,6 +728,61 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         codeSoonBtn.innerHTML = orig;
       }, 2200);
+    });
+  }
+
+  // ========================================================================
+  // 10. PRIVATE OWNER TRAFFIC STATS (HIDDEN BY DEFAULT FOR VISITORS)
+  // ========================================================================
+  const statsPill = document.getElementById("owner-stats-pill");
+  const statsClose = document.getElementById("owner-stats-close");
+  const footerLogo = document.getElementById("footer-logo");
+
+  function setStatsVisible(show) {
+    if (!statsPill) return;
+    statsPill.hidden = !show;
+    statsPill.setAttribute("aria-hidden", show ? "false" : "true");
+  }
+
+  if (__omnispecRevealStats) {
+    setStatsVisible(true);
+  }
+
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash.toLowerCase() === "#stats") {
+      setStatsVisible(true);
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch (_) {}
+    }
+  });
+
+  if (statsClose) {
+    statsClose.addEventListener("click", () => setStatsVisible(false));
+  }
+
+  // Secret desktop shortcut: Shift + S
+  document.addEventListener("keydown", (e) => {
+    if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "S" || e.key === "s")) {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (statsPill) setStatsVisible(statsPill.hidden);
+    }
+  });
+
+  // Secret mobile/desktop gesture: tap footer HKUST(GZ) logo 5 times within 2.5s
+  if (footerLogo) {
+    let taps = 0;
+    let tapTimer = null;
+    footerLogo.addEventListener("click", () => {
+      taps += 1;
+      clearTimeout(tapTimer);
+      if (taps >= 5) {
+        taps = 0;
+        if (statsPill) setStatsVisible(statsPill.hidden);
+      } else {
+        tapTimer = setTimeout(() => { taps = 0; }, 2500);
+      }
     });
   }
 });

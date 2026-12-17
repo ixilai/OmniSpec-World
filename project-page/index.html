@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>World Models for Visual Fusion (OmniSpec-World) | HKUST(GZ)</title>
   <meta name="description" content="World Models for Visual Fusion: Persistent Scene Estimation under Sensor Degradation (OmniSpec-World) — 2.54B causal scene world model for image and video fusion across adverse weather and camera blackouts." />
-  <link rel="stylesheet" href="assets/css/style.css?v=11" />
+  <link rel="stylesheet" href="assets/css/style.css?v=12" />
 </head>
 <body>
 
@@ -502,11 +502,22 @@
 
   <footer>
     <div class="container">
-      <img class="footer-logo" src="assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ) Logo" />
+      <img class="footer-logo" id="footer-logo" src="assets/logo/logo-e-blue-2x.png" alt="HKUST(GZ) Logo" />
       <div><strong>World Models for Visual Fusion (OmniSpec-World)</strong> &bull; Xilai Li &amp; Lei Zhu<sup>*</sup></div>
       <div>The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, China</div>
     </div>
   </footer>
+
+  <!-- PRIVATE OWNER TRAFFIC PILL (HIDDEN BY DEFAULT; REVEAL VIA #stats, SHIFT+S, OR 5x FOOTER LOGO CLICK) -->
+  <div class="owner-stats-pill" id="owner-stats-pill" hidden aria-hidden="true">
+    <span class="owner-stats-badge">Traffic</span>
+    <span class="owner-stats-item">Page PV <strong id="vercount_value_page_pv">--</strong></span>
+    <span class="owner-stats-sep">&bull;</span>
+    <span class="owner-stats-item">Total PV <strong id="vercount_value_site_pv">--</strong></span>
+    <span class="owner-stats-sep">&bull;</span>
+    <span class="owner-stats-item">Visitors UV <strong id="vercount_value_site_uv">--</strong></span>
+    <button class="owner-stats-close" id="owner-stats-close" type="button" aria-label="Hide traffic panel">&times;</button>
+  </div>
 
   <!-- HIGH-RESOLUTION FIGURE LIGHTBOX GALLERY (CLICK IMAGE INSIDE TO 2x ZOOM/PAN) -->
   <div class="lightbox-modal" id="fig-lightbox" role="dialog" aria-modal="true" aria-label="High-Resolution Figure Preview">
@@ -526,6 +537,7 @@
     </div>
   </div>
 
-  <script src="assets/js/main.js?v=8"></script>
+  <script src="assets/js/main.js?v=9"></script>
+  <script defer src="https://events.vercount.one/js"></script>
 </body>
 </html>
